@@ -1413,19 +1413,18 @@ NvmeControllerInit (
     return Status;
   }
 
-  // TODO - for isolated vm's do we want to make this address range private?
   // MS_HYP_CHANGE BEGIN
-  // if (IsIsolated ()) {
-  //   Status = NvmExpressMakeAddressRangeShared (
-  //              &Private->QueueVisibilityContext,
-  //              Private->Buffer,
-  //              (UINT32)AdminQueuePairPageCount * EFI_PAGE_SIZE
-  //              );
+  if (IsIsolated ()) {
+    Status = NvmExpressMakeAddressRangeShared (
+               &Private->IoQueueVisibilityContext,
+               Private->Buffer,
+               (UINT32)IoQueuePairPageCount * Private->NumberOfIoQueuePairs * EFI_PAGE_SIZE
+               );
 
-  //   if (EFI_ERROR (Status)) {
-  //     return Status;
-  //   }
-  // }
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+  }
   // MS_HYP_CHANGE END
 
   Bytes  = EFI_PAGES_TO_SIZE (IoQueuePairPageCount * Private->NumberOfIoQueuePairs);
@@ -1443,14 +1442,13 @@ NvmeControllerInit (
   }
 
 
-  // TODO - for isolated vm's do we want to make this address range private?
   // MS_HYP_CHANGE BEGIN
-  // if (IsIsolated()) {
-  //   //
-  //   // Canonicalize  the VA.
-  //   //
-  //   Private->IoQueueBuffer = NvmExpressGetSharedVa(Private->IoQueueBuffer);
-  // }
+  if (IsIsolated()) {
+    //
+    // Canonicalize  the VA.
+    //
+    Private->IoQueueBuffer = NvmExpressGetSharedVa(Private->IoQueueBuffer);
+  }
   // MS_HYP_CHANGE END
 
 

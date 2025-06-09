@@ -286,6 +286,7 @@ struct _NVME_CONTROLLER_PRIVATE_DATA {
   // MS_HYP_CHANGE BEGIN
   LIST_ENTRY     BounceBlockListHead;
   NVME_HOST_VISIBILITY_CONTEXT QueueVisibilityContext;
+  NVME_HOST_VISIBILITY_CONTEXT IoQueueVisibilityContext;
   // MS_HYP_CHANGE END
 };
 

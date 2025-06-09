@@ -1,4 +1,4 @@
- /** @file
+/** @file
   NvmExpressDxe driver is used to manage non-volatile memory subsystem which follows
   NVM Express specification.
 
@@ -1075,12 +1075,14 @@ NvmExpressDriverCleanUpQueues (
     QueuePairPageCount = NVME_SQ_SIZE_IN_PAGES (Private, 0) + NVME_CQ_SIZE_IN_PAGES (Private, 0);
 
     // MS_HYP_CHANGE BEGIN
-    if (IsIsolated()) {
-      NvmExpressMakeAddressRangePrivate(&Private->QueueVisibilityContext, Private->Buffer);
+    if (IsIsolated ()) {
+      NvmExpressMakeAddressRangePrivate (&Private->QueueVisibilityContext, Private->Buffer);
+      
     }
+
     // MS_HYP_CHANGE END
 
-    Status             = Private->PciIo->FreeBuffer (Private->PciIo, QueuePairPageCount, Private->Buffer);
+    Status = Private->PciIo->FreeBuffer (Private->PciIo, QueuePairPageCount, Private->Buffer);
 
     if (EFI_ERROR (Status)) {
       ReturnStatus = Status;
@@ -1110,13 +1112,12 @@ NvmExpressDriverCleanUpQueues (
     // Using the first data queue size for the number of pages required for the data queues
     QueuePairPageCount = NVME_SQ_SIZE_IN_PAGES (Private, 1) + NVME_CQ_SIZE_IN_PAGES (Private, 1);
 
-    // todo - do this for io queue buffer as well ?
     // MS_HYP_CHANGE BEGIN
-    // if (IsIsolated()) {
-    //   NvmExpressMakeAddressRangePrivate(&Private->QueueVisibilityContext, Private->IoQueueBuffer);
-    // }
+    if (IsIsolated()) {
+      NvmExpressMakeAddressRangePrivate (&Private->IoQueueVisibilityContext, Private->IoQueueBuffer);
+    }
     // // MS_HYP_CHANGE END
-    Status             = Private->PciIo->FreeBuffer (Private->PciIo, QueuePairPageCount*Private->NumberOfIoQueuePairs, Private->IoQueueBuffer);
+    Status = Private->PciIo->FreeBuffer (Private->PciIo, QueuePairPageCount*Private->NumberOfIoQueuePairs, Private->IoQueueBuffer);
 
     if (EFI_ERROR (Status)) {
       ReturnStatus = Status;
@@ -1283,20 +1284,6 @@ NvmExpressDriverBindingStart (
     //   goto Exit;
     // }
 
-    // MS_HYP_CHANGE BEGIN
-    if (IsIsolated ()) {
-      Status = NvmExpressMakeAddressRangeShared (
-                 &Private->QueueVisibilityContext,
-                 Private->Buffer,
-                 (UINT32)QueuePageCount * EFI_PAGE_SIZE
-                 );
-
-      if (EFI_ERROR (Status)) {
-        goto Exit;
-      }
-    }
-
-    // MS_HYP_CHANGE END
 
     // MU_CHANGE - Support alternative hardware queue sizes in NVME driver
     // Bytes  = EFI_PAGES_TO_SIZE (QueuePageCount);
@@ -1312,14 +1299,7 @@ NvmExpressDriverBindingStart (
     // MU_CHANGE - Support alternative hardware queue sizes in NVME driver
     // if (EFI_ERROR (Status) || (Bytes != EFI_PAGES_TO_SIZE (QueuePageCount))) {
     //  goto Exit;
-    if (IsIsolated ()) {
-      //
-      // Canonicalize  the VA.
-      //
-      Private->Buffer = NvmExpressGetSharedVa (Private->Buffer);
-    }
-
-    // MS_HYP_CHANGE END
+    
 
     // Private->BufferPciAddr             = (UINT8 *)(UINTN)MappedAddr;
     // MU_CHANGE [END] - Allocate IO Queue Buffer
