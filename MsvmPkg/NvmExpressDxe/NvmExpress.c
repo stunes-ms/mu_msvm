@@ -1116,7 +1116,7 @@ NvmExpressDriverCleanUpQueues (
     if (IsIsolated()) {
       NvmExpressMakeAddressRangePrivate (&Private->IoQueueVisibilityContext, Private->IoQueueBuffer);
     }
-    // // MS_HYP_CHANGE END
+    // MS_HYP_CHANGE END
     Status = Private->PciIo->FreeBuffer (Private->PciIo, QueuePairPageCount*Private->NumberOfIoQueuePairs, Private->IoQueueBuffer);
 
     if (EFI_ERROR (Status)) {
