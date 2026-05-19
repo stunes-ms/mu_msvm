@@ -36,7 +36,7 @@ extends:
     stages:
     - stage: Build
       jobs:
-      - template: MsvmPkg/OneBranch/Build-And-Publish.yaml@self
+      - template: .azuredevops/pipelines/OneBranch/Build-And-Publish.yaml@self
         parameters:
           pipeline: ${{parameters.pipeline}}
           publishNuget: ${{parameters.publishNuget}}
