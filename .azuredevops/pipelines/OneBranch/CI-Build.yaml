@@ -10,7 +10,7 @@ trigger:
 pr: none
 
 variables:
-- template: vars.yml
+- template: data/vars.yml
 # Because we have a template, we must use name/value to add more.
 - name: PRdot
   value: ''
