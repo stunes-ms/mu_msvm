@@ -38,7 +38,7 @@ parameters:
   - {Pool: Windows, Arch: X64,     Target: DEBUG,   ToolChainTag: CLANGPDB, ClangWindows: true, Salt: XDCW, Env: {CLANG_BIN: $(CLANGWIN_BIN)/}, Extra: BLD_*_LEGACY_DEBUGGER=1}
   - {Pool: Windows, Arch: X64,     Target: RELEASE, ToolChainTag: CLANGPDB, ClangWindows: true, Salt: XRCW, Env: {CLANG_BIN: $(CLANGWIN_BIN)/}}
   - {Pool: Windows, Arch: AARCH64, Target: DEBUG,   ToolChainTag: CLANGPDB, ClangWindows: true, Salt: ADCW, Env: {CLANG_BIN: $(CLANGWIN_BIN)/}}
-  - {Pool: Windows, Arch: AARCH64, Target: RELEASE, ToolChainTag: CLANGPDB, ClangWindows: true, Salt: ARCW, Env: {CLANG_BIN: $(CLANGWIN_BIN)/}}
+  - {Pool: Windows, Arch: AARCH64, Target: RELEASE, ToolChainTag: CLANGPDB, ClangWindows: true, Env: {CLANG_BIN: $(CLANGWIN_BIN)/}}
   # Linux + Clang. Salt: *CL.
   - {Pool: Linux,   Arch: X64,     Target: DEBUG,   ToolChainTag: CLANGPDB, Salt: XDCL, Extra: BLD_*_LEGACY_DEBUGGER=1}
   - {Pool: Linux,   Arch: X64,     Target: RELEASE, ToolChainTag: CLANGPDB, Salt: XRCL}
