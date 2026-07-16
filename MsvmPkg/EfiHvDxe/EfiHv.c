@@ -133,6 +133,11 @@ EfiHvInitialize (
 {
   EFI_STATUS status;
 
+  if (!PcdGetBool(PcdHvEnabled))
+  {
+    return EFI_UNSUPPORTED;
+  }
+
   InitializeListHead(&mHostVisiblePageList);
   InitializeListHead(&mPinnedPageList);
 

@@ -11,6 +11,7 @@
 #include <Library/BaseLib.h>
 #include <Library/DebugLib.h>
 #include <Library/HvHypercallLib.h>
+#include <Library/PcdLib.h>
 #include <Hv/HvGuestCpuid.h>
 #include <Hv/HvGuestMsr.h>
 
@@ -49,6 +50,11 @@ ReportCrash(
     IN  UINTN              MessageLength
     )
 {
+    if (!PcdGetBool(PcdHvEnabled))
+    {
+        return;
+    }
+
     //
     // Set the guest ID before writing crash registers, if necessary.
     //
