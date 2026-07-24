@@ -190,6 +190,7 @@
     gMsvmPkgTokenSpaceGuid.PcdVmbusEnabled
     gMsvmPkgTokenSpaceGuid.PcdHvEnabled
     gMsvmPkgTokenSpaceGuid.PcdForceDmaBounceEnabled
+    gMsvmPkgTokenSpaceGuid.PcdIpmiEnabled
     gMsvmPkgTokenSpaceGuid.PcdPcieBarAperturesPtr
     gMsvmPkgTokenSpaceGuid.PcdPcieBarAperturesSize
 
