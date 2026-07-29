@@ -99,3 +99,6 @@ __pycache__/
 /Build
 /Conf
 *_extdep/
+
+# Local CI smoke-test output (produced by .azuredevops/pipelines/OneBranch/scripts/run_local_ci.py)
+/LocalCiOutput
