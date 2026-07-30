@@ -788,7 +788,12 @@ typedef struct _UEFI_CONFIG_FLAGS
         UINT64 Dhcp6DuidTypeLlt : 1;
         UINT64 CxlMemoryEnabled : 1;
         UINT64 MtrrsInitializedAtLoad : 1;
-        UINT64 Reserved:35;
+        UINT64 HvSintEnabled : 1;  // Reserved; used by other codebase.
+        UINT64 VmbusDisabled : 1;
+        UINT64 PciResourcesPreAssigned : 1;
+        UINT64 ForceDmaBounceEnabled : 1;
+        UINT64 IpmiEnabled : 1;          // Expose the emulated IPMI BMC via SMBIOS Type 38.
+        UINT64 Reserved:30;
     } Flags;
 } UEFI_CONFIG_FLAGS;
 

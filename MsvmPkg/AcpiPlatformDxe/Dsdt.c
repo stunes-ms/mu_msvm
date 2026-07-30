@@ -33,6 +33,7 @@ typedef struct _DSDT_AML_DATA
     UINT8  ProcIdleEnabled;
     UINT8  CxlMemoryEnabled;
     UINT16 NvdimmCount;
+    UINT8  IpmiEnabled;
 } DSDT_AML_DATA;
 
 typedef struct _DSDT_AML_DESCRIPTOR
@@ -138,6 +139,7 @@ Return Value:
     data->ProcIdleEnabled = PcdGetBool(PcdProcIdleEnabled);
     data->CxlMemoryEnabled = PcdGetBool(PcdCxlMemoryEnabled);
     data->NvdimmCount = PcdGet16(PcdNvdimmCount);
+    data->IpmiEnabled = PcdGetBool(PcdIpmiEnabled);
 
     DEBUG((DEBUG_VERBOSE, "--- %a: Mmio1Start               0x%lx\n", __FUNCTION__, data->Mmio1Start));
     DEBUG((DEBUG_VERBOSE, "--- %a: Mmio1Length              0x%lx\n", __FUNCTION__, data->Mmio1Start));
@@ -152,6 +154,7 @@ Return Value:
     DEBUG((DEBUG_VERBOSE, "--- %a: ProcIdleEnabled          0x%x\n", __FUNCTION__, data->ProcIdleEnabled));
     DEBUG((DEBUG_VERBOSE, "--- %a: CxlMemoryEnabled         0x%x\n", __FUNCTION__, data->CxlMemoryEnabled));
     DEBUG((DEBUG_VERBOSE, "--- %a: NvdimmCount              0x%x\n", __FUNCTION__, data->NvdimmCount));
+    DEBUG((DEBUG_VERBOSE, "--- %a: IpmiEnabled              0x%x\n", __FUNCTION__, data->IpmiEnabled));
 
     //
     // Allocate space for the NVDIMM IO Buffer if VPMEM is enabled.
