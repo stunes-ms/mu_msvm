@@ -1,0 +1,20 @@
+# https://aka.ms/obpipelines/triggers
+trigger: none
+
+parameters:
+- name: PublishPRNuget
+  displayName: Publish Nuget Pkg for this PR for testing?
+  type: boolean
+  default: False
+
+variables:
+- template: data/vars.yml
+- name: PRdot
+  value: 'PR.'
+
+extends:
+  template: common.yaml
+  parameters:
+    base: v2/Microsoft.NonOfficial.yml
+    pipeline: PR
+    publishNuget: ${{parameters.PublishPRNuget}}

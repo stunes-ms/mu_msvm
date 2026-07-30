@@ -1,0 +1,21 @@
+name: $(SourceBranchName)_$(Date:yyyyMMdd_HHmmss)$(Rev:.r)
+
+# https://aka.ms/obpipelines/triggers
+trigger:
+  batch: False
+  branches:
+    include:
+    - official/*
+pr: none
+
+variables:
+- template: data/vars.yml
+- name: PRdot
+  value: ''
+
+extends:
+  template: common.yaml
+  parameters:
+    base: v2/Microsoft.Official.yml
+    pipeline: Official
+    publishNuget: True
