@@ -3,7 +3,7 @@
 
 variables:
   Parameters.vPack.majorVer: "26"
-  Parameters.vPack.minorVer: "0"
+  Parameters.vPack.minorVer: "1"
 
   # Directory to download Nugets to, emulating CoreXT.
   Pkg:      $(System.ArtifactsDirectory)/pkg
