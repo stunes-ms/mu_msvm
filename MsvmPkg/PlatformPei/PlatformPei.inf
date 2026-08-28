@@ -81,6 +81,7 @@
     gEfiMemoryTypeInformationGuid
     gMsvmDebuggerEnabledGuid
     gMsvmDebuggerKdnetBinaryGuid
+    gMsvmPatinaConfigHobGuid
 
 [Guids.AARCH64]
     gArmTokenSpaceGuid

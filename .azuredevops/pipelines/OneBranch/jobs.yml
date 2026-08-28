@@ -96,8 +96,7 @@ jobs:
     # Toolchain
     # -------------------------------------------------------------------------
     # Windows-org Clang requires NuGet payloads (auth-typed download stays in
-    # YAML). install_toolchain.py then dispatches by Pool/ToolChainTag --
-    # apt-get on Linux, copy-install on Windows-org Clang, no-op otherwise.
+    # YAML). install_toolchain.py then dispatches by Pool/ToolChainTag.
     # =========================================================================
 
     - ${{if eq(coalesce(Build.ClangWindows, false), true)}}:

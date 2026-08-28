@@ -206,6 +206,12 @@ def _section_vpack_parity() -> bool:
             print(f"  FAIL: jobs.yml missing expected {label}: {needle}")
             return False
 
+    for row in builds:
+        extra = str(row.get("Extra", ""))
+        if "BLD_*_USE_LEGACY_C_CORE=TRUE" not in extra or "BLD_*_USE_LEGACY_C_CORE=FALSE" in extra:
+            print(f"  FAIL: matrix row has incorrect core selection: {row}")
+            return False
+
     def _get_prdot(doc: dict) -> str:
         for entry in doc.get("variables", []):
             if isinstance(entry, dict) and entry.get("name") == "PRdot":

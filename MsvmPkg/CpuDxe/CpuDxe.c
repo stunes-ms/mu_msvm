@@ -51,11 +51,6 @@ EFI_CPU_ARCH_PROTOCOL  gCpu = {
   4                           // DmaBufferAlignment
 };
 
-// MS_HYP_CHANGE BEGIN
-EFI_CPU2_PROTOCOL gCpu2 = {
-  CpuWaitForAndEnableInterrupt,
-};
-
 //
 // Local function prototypes
 //
@@ -480,28 +475,6 @@ CpuSetMemoryAttributes (
   //
   return AssignMemoryPageAttributes (NULL, BaseAddress, Length, MemoryAttributes, NULL);
 }
-
-// MS_HYP_CHANGE BEGIN
-VOID EFIAPI MsEnableInterruptsAndSleep (VOID);
-/**
-  Waits for an interrupt to arrive, then enables CPU interrupts.
-
-  @param  This              Protocol instance structure
-
-  @retval EFI_SUCCESS       If interrupts were enabled in the CPU
-
-**/
-EFI_STATUS
-EFIAPI
-CpuWaitForAndEnableInterrupt (
-  IN EFI_CPU2_PROTOCOL          *This
-  )
-{
-  MsEnableInterruptsAndSleep ();
-
-  return EFI_SUCCESS;
-}
-// MS_HYP_CHANGE END
 
 /**
   Gets GCD Mem Space type from MTRR Type.
@@ -1532,10 +1505,6 @@ InitializeCpu (
                   &mCpuHandle,
                   &gEfiCpuArchProtocolGuid,
                   &gCpu,
-                  // MS_HYP_CHANGE BEGIN
-                  &gEfiCpu2ProtocolGuid,
-                  &gCpu2,
-                  // MS_HYP_CHANGE ENG
                   NULL
                   );
   ASSERT_EFI_ERROR (Status);

@@ -16,7 +16,6 @@
     Bit.c
     Cpuid.c
     Interlocked.c
-    InternalEventServices.c
     VolatileAccessors.c
 
 [Sources.AARCH64]
@@ -26,7 +25,6 @@
 
 [Sources.X64]
     X64/Assert.nasm
-    X64/EnableInterrupts.nasm
     X64/VmgExit.nasm
 
 [Packages]
