@@ -46,22 +46,22 @@ PxeReceive (
   UINT16           *Protocol
   )
 {
-  UINTN            BuffSize;
+  UINTN  BuffSize;
 
   BuffSize = *BufferSize;
 
   // MS_HYP_CHANGE BEGIN
-  EFI_STATUS status = NetvscReceive(
-        &Snp->AdapterContext->NicInfo,
-        Buffer,
-        BufferSize,
-        HeaderSize,
-        SrcAddr,
-        DestAddr,
-        Protocol);
+  EFI_STATUS  status = NetvscReceive (
+                         &Snp->AdapterContext->NicInfo,
+                         Buffer,
+                         BufferSize,
+                         HeaderSize,
+                         SrcAddr,
+                         DestAddr,
+                         Protocol
+                         );
 
-  switch(status)
-  {
+  switch (status) {
     case EFI_SUCCESS:
       break;
 

@@ -24,10 +24,9 @@ PxeShutdown (
   )
 {
   // MS_HYP_CHANGE BEGIN
-  EFI_STATUS status = NetvscShutdown(&Snp->AdapterContext->NicInfo);
+  EFI_STATUS  status = NetvscShutdown (&Snp->AdapterContext->NicInfo);
 
-  if (EFI_ERROR(status))
-  {
+  if (EFI_ERROR (status)) {
     return EFI_DEVICE_ERROR;
   }
 

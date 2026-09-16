@@ -33,10 +33,11 @@ Revision History:
 
 size_t
 BdMoveMemory (
-    void volatile * volatile VoidDestination,
-    void volatile const * volatile VoidSource,
-    size_t Length
-    )
+  void volatile *volatile        VoidDestination,
+  void volatile const *volatile  VoidSource,
+  size_t                         Length
+  )
+
 /*++
 
 Routine Description:
@@ -60,74 +61,71 @@ Return Value:
 
 --*/
 {
-    PVOID BaseDestination = (PVOID)VoidDestination;
-    size_t OriginalLength = Length;
+  PVOID   BaseDestination = (PVOID)VoidDestination;
+  size_t  OriginalLength  = Length;
 
-    // Toplevel volatile is historical and helps avoid
-    // the compiler transforming this to memcpy.
-    UINT_PTR volatile Destination = (UINT_PTR)VoidDestination;
-    UINT_PTR volatile Source = (UINT_PTR)VoidSource;
+  // Toplevel volatile is historical and helps avoid
+  // the compiler transforming this to memcpy.
+  UINT_PTR volatile  Destination = (UINT_PTR)VoidDestination;
+  UINT_PTR volatile  Source      = (UINT_PTR)VoidSource;
 
-    // BdReadCheck and BdWriteCheck are just checks for 4GB.
-    // Use that knowledge to remove them from the loops.
-    if (!Length || !BdReadCheck (Source, Length) || !BdWriteCheck (Destination, Length))
-    {
-        return 0;
-    }
+  // BdReadCheck and BdWriteCheck are just checks for 4GB.
+  // Use that knowledge to remove them from the loops.
+  if (!Length || !BdReadCheck (Source, Length) || !BdWriteCheck (Destination, Length)) {
+    return 0;
+  }
 
-    //
-    // Move the source information to the destination address.
-    //
+  //
+  // Move the source information to the destination address.
+  //
 
-    // Copy bytes until aligned.
+  // Copy bytes until aligned.
 
-    while (Length > 0 && ((Source | Destination) & 3))
-    {
-        *(UINT8 * volatile)Destination = *(UINT8 * const volatile)Source;
-        Destination += 1;
-        Source += 1;
-        Length -= 1;
-    }
+  while (Length > 0 && ((Source | Destination) & 3)) {
+    *(UINT8 *volatile)Destination = *(UINT8 *const volatile)Source;
+    Destination                  += 1;
+    Source                       += 1;
+    Length                       -= 1;
+  }
 
-    // Copy ints while aligned.
+  // Copy ints while aligned.
 
-    while (Length > 3 && 0 == ((Source | Destination) & 3))
-    {
-        *(UINT32 * volatile)Destination = *(UINT32 * const volatile)Source;
-        Destination += 4;
-        Source += 4;
-        Length -= 4;
-    }
+  while (Length > 3 && 0 == ((Source | Destination) & 3)) {
+    *(UINT32 *volatile)Destination = *(UINT32 *const volatile)Source;
+    Destination                   += 4;
+    Source                        += 4;
+    Length                        -= 4;
+  }
 
-    // Copy tail of bytes.
+  // Copy tail of bytes.
 
-    while (Length > 0)
-    {
-        *(UINT8 * volatile)Destination = *(UINT8 * const volatile)Source;
-        Destination += 1;
-        Source += 1;
-        Length -= 1;
-    }
+  while (Length > 0) {
+    *(UINT8 *volatile)Destination = *(UINT8 *const volatile)Source;
+    Destination                  += 1;
+    Source                       += 1;
+    Length                       -= 1;
+  }
 
-    //
-    // Sweep the altered range out of the instruction cache.  This ensures
-    // that future instruction fetches will never execute stale copies of code
-    // patched using this routine.
-    //
+  //
+  // Sweep the altered range out of the instruction cache.  This ensures
+  // that future instruction fetches will never execute stale copies of code
+  // patched using this routine.
+  //
 
-    BlArchSweepIcacheRange(BaseDestination, OriginalLength);
+  BlArchSweepIcacheRange (BaseDestination, OriginalLength);
 
-    return OriginalLength;
+  return OriginalLength;
 }
 
 // Toplevel volatile is historical and helps avoid
 // the compiler transforming this to memcpy.
 VOID
 BdCopyMemory (
-    void volatile * volatile Destination,
-    void volatile const * volatile Source,
-    size_t Length
-    )
+  void volatile *volatile        Destination,
+  void volatile const *volatile  Source,
+  size_t                         Length
+  )
+
 /*++
 
 Routine Description:
@@ -151,5 +149,5 @@ Return Value:
 
 --*/
 {
-    BdMoveMemory (Destination, Source, Length);
+  BdMoveMemory (Destination, Source, Length);
 }

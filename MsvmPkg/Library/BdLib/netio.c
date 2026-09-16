@@ -20,13 +20,14 @@ Abstract:
 
 #include <Private/kdnetinterface.h>
 
-EFI_KDNET_HOB *KdnetHob;
-KD_CONTEXT BdContext = {MAXIMUM_RETRIES, FALSE};
+EFI_KDNET_HOB  *KdnetHob;
+KD_CONTEXT     BdContext = { MAXIMUM_RETRIES, FALSE };
 
 PHYSICAL_ADDRESS
 BdNetGetPhysicalAddress (
-    _In_ PVOID Va
-    )
+  _In_ PVOID  Va
+  )
+
 /*++
 
 Routine Description:
@@ -45,13 +46,13 @@ Return Value:
 
 --*/
 {
-    return (ULONG_PTR)Va & ~KdnetHob->CanonicalizationMask;
+  return (ULONG_PTR)Va & ~KdnetHob->CanonicalizationMask;
 }
 
 VOID
 BdNetStallExecutionProcessor (
-    ULONG Microseconds
-    )
+  ULONG  Microseconds
+  )
 
 /*++
 
@@ -70,28 +71,27 @@ Return Value:
     None.
 
 --*/
-
 {
-    ULONG64 StartTime;
-    ULONG64 WaitTime;
+  ULONG64  StartTime;
+  ULONG64  WaitTime;
 
-    //
-    // Stall for the specified number of microseconds.
-    //
+  //
+  // Stall for the specified number of microseconds.
+  //
 
-    WaitTime = 10;
-    WaitTime *= Microseconds;
-    StartTime = AsmReadMsr64(HvSyntheticMsrTimeRefCount);
-    do {
-    } while (AsmReadMsr64(HvSyntheticMsrTimeRefCount) - StartTime < WaitTime);
+  WaitTime  = 10;
+  WaitTime *= Microseconds;
+  StartTime = AsmReadMsr64 (HvSyntheticMsrTimeRefCount);
+  do {
+  } while (AsmReadMsr64 (HvSyntheticMsrTimeRefCount) - StartTime < WaitTime);
 
-    return;
+  return;
 }
 
 VOID
 BdNetSetDebuggerNotPresent (
-    __in BOOLEAN NotPresent
-    )
+  __in BOOLEAN  NotPresent
+  )
 
 /*++
 
@@ -110,17 +110,16 @@ Return Value:
     None.
 
 --*/
-
 {
-
-    BdDebuggerNotPresent = (LOGICAL)NotPresent;
-    return;
+  BdDebuggerNotPresent = (LOGICAL)NotPresent;
+  return;
 }
 
 NTSTATUS
 BdNetConfigureDebuggerDevice (
-    __in PBD_CONNECTION_PARAMETERS Parameters
-    )
+  __in PBD_CONNECTION_PARAMETERS  Parameters
+  )
+
 /*++
 
 Routine Description:
@@ -139,31 +138,31 @@ Return Value:
 
 --*/
 {
-    KDNET_IMPORTS imports;
+  KDNET_IMPORTS  imports;
 
-    //
-    // Capture the debugger HOB and initialize the transport.
-    //
+  //
+  // Capture the debugger HOB and initialize the transport.
+  //
 
-    KdnetHob = Parameters->Net.TransportHob;
+  KdnetHob = Parameters->Net.TransportHob;
 
-    ZeroMem(&imports, sizeof(KDNET_IMPORTS));
-    imports.GetPhysicalAddress = BdNetGetPhysicalAddress;
-    imports.StallExecutionProcessor = BdNetStallExecutionProcessor;
-    imports.SetDebuggerNotPresent = BdNetSetDebuggerNotPresent;
+  ZeroMem (&imports, sizeof (KDNET_IMPORTS));
+  imports.GetPhysicalAddress      = BdNetGetPhysicalAddress;
+  imports.StallExecutionProcessor = BdNetStallExecutionProcessor;
+  imports.SetDebuggerNotPresent   = BdNetSetDebuggerNotPresent;
 
-    KdnetHob->InitializeLibrary(&imports);
+  KdnetHob->InitializeLibrary (&imports);
 
-    return KdnetHob->InitializeDebugging();
+  return KdnetHob->InitializeDebugging ();
 }
-
 
 VOID
 BdNetSendPacket (
-    __in UINT32 PacketType,
-    __in PSTRING MessageHeader,
-    __in_opt PSTRING MessageData
-    )
+  __in UINT32       PacketType,
+  __in PSTRING      MessageHeader,
+  __in_opt PSTRING  MessageData
+  )
+
 /*++
 
 Routine Description:
@@ -187,17 +186,17 @@ Return Value:
 
 --*/
 {
-    KdnetHob->SendPacket(PacketType, MessageHeader, MessageData, &BdContext);
+  KdnetHob->SendPacket (PacketType, MessageHeader, MessageData, &BdContext);
 }
-
 
 UINT32
 BdNetReceivePacket (
-    __in UINT32 PacketType,
-    __out_opt PSTRING MessageHeader,
-    __out_opt PSTRING MessageData,
-    __out_opt PUINT32 DataLength
-    )
+  __in UINT32        PacketType,
+  __out_opt PSTRING  MessageHeader,
+  __out_opt PSTRING  MessageData,
+  __out_opt PUINT32  DataLength
+  )
+
 /*++
 
 Routine Description:
@@ -232,23 +231,26 @@ Return Value:
 
 --*/
 {
-    ULONG ReturnCode;
+  ULONG  ReturnCode;
 
-    BdContext.KdpControlCPending = (BOOLEAN)BdControlCPending;
-    ReturnCode = KdnetHob->ReceivePacket(PacketType,
-                                         MessageHeader,
-                                         MessageData,
-                                         (PULONG)DataLength,
-                                         &BdContext);
+  BdContext.KdpControlCPending = (BOOLEAN)BdControlCPending;
+  ReturnCode                   = KdnetHob->ReceivePacket (
+                                             PacketType,
+                                             MessageHeader,
+                                             MessageData,
+                                             (PULONG)DataLength,
+                                             &BdContext
+                                             );
 
-    BdControlCPending = BdContext.KdpControlCPending;
-    return ReturnCode;
+  BdControlCPending = BdContext.KdpControlCPending;
+  return ReturnCode;
 }
 
 UINT64
 BdNetSentReceivedPacketCount (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -267,11 +269,10 @@ Return Value:
 
 --*/
 {
+  ULONG64  PacketCount;
 
-    ULONG64 PacketCount;
+  PacketCount = ((ULONG64)KdnetHob->GetSentPacketCount () << 32) |
+                KdnetHob->GetReceivedPacketCount ();
 
-    PacketCount = ((ULONG64)KdnetHob->GetSentPacketCount() << 32) |
-                   KdnetHob->GetReceivedPacketCount();
-
-    return PacketCount;
+  return PacketCount;
 }

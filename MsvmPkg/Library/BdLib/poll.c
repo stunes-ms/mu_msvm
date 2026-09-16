@@ -22,8 +22,9 @@ Revision History:
 
 UINT32
 BdPollBreakIn (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -42,36 +43,35 @@ Return Value:
 
 --*/
 {
-    LOGICAL BreakIn;
-    ULONG Status;
+  LOGICAL  BreakIn;
+  ULONG    Status;
 
-    //
-    // If the debugger is initialized, check if a breakin by the kernel
-    // debugger is pending.  Always query for the breakin packet so that the
-    // debugger present state can be updated by the transport.
-    //
+  //
+  // If the debugger is initialized, check if a breakin by the kernel
+  // debugger is pending.  Always query for the breakin packet so that the
+  // debugger present state can be updated by the transport.
+  //
 
-    BreakIn = FALSE;
-    if (BdDebuggerInitialized() != FALSE)
-    {
-        Status = BdReceivePacket(PACKET_TYPE_KD_POLL_BREAKIN,
-                                    NULL,
-                                    NULL,
-                                    NULL);
+  BreakIn = FALSE;
+  if (BdDebuggerInitialized () != FALSE) {
+    Status = BdReceivePacket (
+               PACKET_TYPE_KD_POLL_BREAKIN,
+               NULL,
+               NULL,
+               NULL
+               );
 
-        if (Status == BD_PACKET_RECEIVED)
-        {
-            BreakIn = TRUE;
-            BdControlCPressed = TRUE;
-        }
-
-        if (BdControlCPending != FALSE)
-        {
-            BdControlCPressed = TRUE;
-            BreakIn = TRUE;
-            BdControlCPending = FALSE;
-        }
+    if (Status == BD_PACKET_RECEIVED) {
+      BreakIn           = TRUE;
+      BdControlCPressed = TRUE;
     }
 
-    return BreakIn;
+    if (BdControlCPending != FALSE) {
+      BdControlCPressed = TRUE;
+      BreakIn           = TRUE;
+      BdControlCPending = FALSE;
+    }
+  }
+
+  return BreakIn;
 }

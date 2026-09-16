@@ -167,7 +167,7 @@ InstallEfiMemoryAttributeProtocol (
 
 // MS_HYP_CHANGE BEGIN
 
-#if defined(MDE_CPU_X64)
+#if defined (MDE_CPU_X64)
 
 /*
   Initialize the page tables for MP support in TDX.
@@ -176,7 +176,7 @@ InstallEfiMemoryAttributeProtocol (
 */
 UINT64
 InitializeMpPageTables (
-  IN UINT64 ApMailbox
+  IN UINT64  ApMailbox
   );
 
 #endif

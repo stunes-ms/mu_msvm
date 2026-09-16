@@ -18,7 +18,6 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Protocol/DevicePath.h>
 #include <Protocol/AdapterInformation.h>  // MS_HYP_CHANGE
 
-
 #include <Guid/EventGroup.h>
 
 #include <Library/DebugLib.h>
@@ -33,16 +32,15 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 #define SNP_DRIVER_SIGNATURE  SIGNATURE_32 ('s', 'n', 'd', 's')
 
-
 typedef struct {
-  UINT32                         Signature;
-  EFI_SIMPLE_NETWORK_PROTOCOL    Snp;
-  EFI_SIMPLE_NETWORK_MODE        Mode;
-  EFI_ADAPTER_INFORMATION_PROTOCOL Aip; // MS_HYP_CHANGE
+  UINT32                              Signature;
+  EFI_SIMPLE_NETWORK_PROTOCOL         Snp;
+  EFI_SIMPLE_NETWORK_MODE             Mode;
+  EFI_ADAPTER_INFORMATION_PROTOCOL    Aip; // MS_HYP_CHANGE
 
-  NETVSC_ADAPTER_CONTEXT      *AdapterContext;
+  NETVSC_ADAPTER_CONTEXT              *AdapterContext;
 
-  EFI_EVENT    ExitBootServicesEvent;
+  EFI_EVENT                           ExitBootServicesEvent;
 } SNP_DRIVER;
 
 #define EFI_SIMPLE_NETWORK_DEV_FROM_THIS(a)  CR (a, SNP_DRIVER, Snp, SNP_DRIVER_SIGNATURE)
@@ -74,6 +72,7 @@ NetvscAipGetSupportedTypes (
   OUT EFI_GUID                          **InfoTypesBuffer,
   OUT UINTN                             *InfoTypesBufferCount
   );
+
 // MS_HYP_CHANGE END
 
 //
@@ -180,7 +179,7 @@ EFI_STATUS
 PxeGetStatus (
   IN     SNP_DRIVER  *Snp,
   OUT UINT32         *InterruptStatusPtr,
-  OUT VOID          **TransmitBufferListPtr OPTIONAL
+  OUT VOID           **TransmitBufferListPtr OPTIONAL
   );
 
 /**

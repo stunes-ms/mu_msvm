@@ -31,9 +31,10 @@ Revision History:
 
 BOOL
 BdReadCheck (
-    UINT_PTR Address,
-    size_t Size
-    )
+  UINT_PTR  Address,
+  size_t    Size
+  )
+
 /*++
 
 Routine Description:
@@ -52,16 +53,18 @@ Return Value:
 
 --*/
 {
-    UINT_PTR const end = (Address + Size);
-    UINT_PTR const limit = 0xFFFFFFFF;
-    return Address < limit && end <= limit && end >= Address;
+  UINT_PTR const  end   = (Address + Size);
+  UINT_PTR const  limit = 0xFFFFFFFF;
+
+  return Address < limit && end <= limit && end >= Address;
 }
 
 BOOL
 BdWriteCheck (
-    UINT_PTR Address,
-    size_t Size
-    )
+  UINT_PTR  Address,
+  size_t    Size
+  )
+
 /*++
 
 Routine Description:
@@ -80,13 +83,14 @@ Return Value:
 
 --*/
 {
-    return BdReadCheck (Address, Size);
+  return BdReadCheck (Address, Size);
 }
 
 PVOID
 BdTranslatePhysicalAddress (
-    __in PHYSICAL_ADDRESS Address
-    )
+  __in PHYSICAL_ADDRESS  Address
+  )
+
 /*++
 
 Routine Description:
@@ -109,9 +113,9 @@ Return Value:
 
 --*/
 {
-    //
-    // EFI environment is identity mapped.
-    //
+  //
+  // EFI environment is identity mapped.
+  //
 
-    return (PVOID)(UINTN)Address;
+  return (PVOID)(UINTN)Address;
 }

@@ -29,19 +29,20 @@ Author:
 
 #include "Bd.h"
 
-#if defined(_AMD64_)
-#include <Library/ResetSystemLib.h>
-#elif defined(_ARM64_)
-#include <Library/EfiResetSystemLib.h>
+#if defined (_AMD64_)
+  #include <Library/ResetSystemLib.h>
+#elif defined (_ARM64_)
+  #include <Library/EfiResetSystemLib.h>
 #endif
 
 KCONTINUE_STATUS
 BdSendWaitContinue (
-    __in UINT32 OutPacketType,
-    __in PSTRING OutMessageHeader,
-    __in_opt PSTRING OutMessageData,
-    __inout PCONTEXT ContextRecord
-    )
+  __in UINT32       OutPacketType,
+  __in PSTRING      OutMessageHeader,
+  __in_opt PSTRING  OutMessageData,
+  __inout PCONTEXT  ContextRecord
+  )
+
 /*++
 
 Routine Description:
@@ -72,267 +73,262 @@ Return Value:
 
 --*/
 {
-    UINT32 Length;
-    STRING MessageData;
-    STRING MessageHeader;
-    DBGKD_MANIPULATE_STATE64 ManipulateState;
-    UINT32 ReturnCode;
-    NTSTATUS Status;
+  UINT32                    Length;
+  STRING                    MessageData;
+  STRING                    MessageHeader;
+  DBGKD_MANIPULATE_STATE64  ManipulateState;
+  UINT32                    ReturnCode;
+  NTSTATUS                  Status;
 
-    BdSerialPrint(">>> BdSendWaitContinue\n");
+  BdSerialPrint (">>> BdSendWaitContinue\n");
 
-    //
-    // Loop servicing state manipulation message until a continue message
-    // is received.
-    //
+  //
+  // Loop servicing state manipulation message until a continue message
+  // is received.
+  //
 
-    ZeroMem(&ManipulateState, sizeof(DBGKD_MANIPULATE_STATE64));
-    MessageHeader.MaximumLength = sizeof(DBGKD_MANIPULATE_STATE64);
-    MessageHeader.Buffer = (PCHAR)&ManipulateState;
-    MessageData.MaximumLength = BD_MESSAGE_BUFFER_SIZE;
-    MessageData.Buffer = (PCHAR)(&BdMessageBuffer[0]);
-    BdpContextSent = FALSE;
+  ZeroMem (&ManipulateState, sizeof (DBGKD_MANIPULATE_STATE64));
+  MessageHeader.MaximumLength = sizeof (DBGKD_MANIPULATE_STATE64);
+  MessageHeader.Buffer        = (PCHAR)&ManipulateState;
+  MessageData.MaximumLength   = BD_MESSAGE_BUFFER_SIZE;
+  MessageData.Buffer          = (PCHAR)(&BdMessageBuffer[0]);
+  BdpContextSent              = FALSE;
 
-    //
-    // Send event notification packet to debugger on host. Come back here
-    // any time we see a breakin sequence.
-    //
+  //
+  // Send event notification packet to debugger on host. Come back here
+  // any time we see a breakin sequence.
+  //
 
 ResendPacket:
 
-    BdSendPacket(OutPacketType, OutMessageHeader, OutMessageData);
+  BdSendPacket (OutPacketType, OutMessageHeader, OutMessageData);
+
+  //
+  // After sending packet, if there is no response from debugger and the
+  // packet is for reporting symbol (un)load, the debugger will be declared
+  // to be not present. Note If the packet is for reporting exception, the
+  // BdSendPacket will never stop.
+  //
+
+  if (BdDebuggerNotPresent != FALSE) {
+    return ContinueSuccess;
+  }
+
+  while (TRUE) {
+    //
+    // Wait for State Manipulate Packet without timeout.
+    //
+
+    do {
+      ReturnCode = BdReceivePacket (
+                     PACKET_TYPE_KD_STATE_MANIPULATE,
+                     &MessageHeader,
+                     &MessageData,
+                     &Length
+                     );
+      if (ReturnCode == (UINT16)BD_PACKET_RESEND) {
+        goto ResendPacket;
+      }
+    } while (ReturnCode == BD_PACKET_TIMEOUT);
 
     //
-    // After sending packet, if there is no response from debugger and the
-    // packet is for reporting symbol (un)load, the debugger will be declared
-    // to be not present. Note If the packet is for reporting exception, the
-    // BdSendPacket will never stop.
+    // Switch on the return message API number.
     //
 
-    if (BdDebuggerNotPresent != FALSE)
-    {
-        return ContinueSuccess;
-    }
+    BdSerialPrint ("--- BdSendWaitContinue: api number %lx\n", ManipulateState.ApiNumber);
+    switch (ManipulateState.ApiNumber) {
+      case DbgKdReadVirtualMemoryApi:
+        BdReadVirtualMemory (&ManipulateState, &MessageData);
+        break;
 
-    while (TRUE)
-    {
-        //
-        // Wait for State Manipulate Packet without timeout.
-        //
+      case DbgKdWriteVirtualMemoryApi:
+        BdWriteVirtualMemory (&ManipulateState, &MessageData);
+        break;
 
-        do
-        {
-            ReturnCode = BdReceivePacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                                            &MessageHeader,
-                                            &MessageData,
-                                            &Length);
-            if (ReturnCode == (UINT16)BD_PACKET_RESEND)
-            {
-                goto ResendPacket;
-            }
-        } while (ReturnCode == BD_PACKET_TIMEOUT);
+      case DbgKdReadPhysicalMemoryApi:
+        BdReadPhysicalMemory (&ManipulateState, &MessageData);
+        break;
 
-        //
-        // Switch on the return message API number.
-        //
+      case DbgKdWritePhysicalMemoryApi:
+        BdWritePhysicalMemory (&ManipulateState, &MessageData);
+        break;
 
-        BdSerialPrint("--- BdSendWaitContinue: api number %lx\n", ManipulateState.ApiNumber);
-        switch (ManipulateState.ApiNumber)
-        {
-        case DbgKdReadVirtualMemoryApi:
-            BdReadVirtualMemory(&ManipulateState, &MessageData);
-            break;
+      case DbgKdGetContextApi:
+        BdGetContext (&ManipulateState, &MessageData, ContextRecord);
+        break;
 
-        case DbgKdWriteVirtualMemoryApi:
-            BdWriteVirtualMemory(&ManipulateState, &MessageData);
-            break;
+      case DbgKdSetContextApi:
+        BdSetContext (&ManipulateState, &MessageData, ContextRecord);
+        break;
 
-        case DbgKdReadPhysicalMemoryApi:
-            BdReadPhysicalMemory(&ManipulateState, &MessageData);
-            break;
+      case DbgKdGetContextExApi:
+        BdGetContextEx (&ManipulateState, &MessageData, ContextRecord);
+        break;
 
-        case DbgKdWritePhysicalMemoryApi:
-            BdWritePhysicalMemory(&ManipulateState, &MessageData);
-            break;
+      case DbgKdSetContextExApi:
+        BdSetContextEx (&ManipulateState, &MessageData, ContextRecord);
+        break;
 
-        case DbgKdGetContextApi:
-            BdGetContext(&ManipulateState, &MessageData, ContextRecord);
-            break;
+      case DbgKdWriteBreakPointApi:
+        BdWriteBreakpoint (&ManipulateState);
+        break;
 
-        case DbgKdSetContextApi:
-            BdSetContext(&ManipulateState, &MessageData, ContextRecord);
-            break;
+      case DbgKdRestoreBreakPointApi:
+        BdRestoreBreakpoint (&ManipulateState);
+        break;
 
-        case DbgKdGetContextExApi:
-            BdGetContextEx(&ManipulateState, &MessageData, ContextRecord);
-            break;
+      case DbgKdReadControlSpaceApi:
+        BdReadControlSpace (&ManipulateState, &MessageData);
+        break;
 
-        case DbgKdSetContextExApi:
-            BdSetContextEx(&ManipulateState, &MessageData, ContextRecord);
-            break;
+      case DbgKdWriteControlSpaceApi:
+        BdWriteControlSpace (&ManipulateState, &MessageData);
+        break;
 
-        case DbgKdWriteBreakPointApi:
-            BdWriteBreakpoint(&ManipulateState);
-            break;
+      case DbgKdReadIoSpaceApi:
+        BdReadIoSpace (&ManipulateState);
+        break;
 
-        case DbgKdRestoreBreakPointApi:
-            BdRestoreBreakpoint(&ManipulateState);
-            break;
+      case DbgKdWriteIoSpaceApi:
+        BdWriteIoSpace (&ManipulateState);
+        break;
 
-        case DbgKdReadControlSpaceApi:
-            BdReadControlSpace(&ManipulateState, &MessageData);
-            break;
-
-        case DbgKdWriteControlSpaceApi:
-            BdWriteControlSpace(&ManipulateState, &MessageData);
-            break;
-
-        case DbgKdReadIoSpaceApi:
-            BdReadIoSpace(&ManipulateState);
-            break;
-
-        case DbgKdWriteIoSpaceApi:
-            BdWriteIoSpace(&ManipulateState);
-            break;
-
-        case DbgKdContinueApi:
-            if (NT_SUCCESS(ManipulateState.u.Continue.ContinueStatus) != FALSE)
-            {
-                BdSerialPrint("<<< BdSendWaitContinue 1 - ContinueSuccess\n");
-                return ContinueSuccess;
-            }
-            else
-            {
-                BdSerialPrint("<<< BdSendWaitContinue 1 - ContinueError\n");
-                return ContinueError;
-            }
-
-            break;
-
-        case DbgKdContinueApi2:
-            if (NT_SUCCESS(ManipulateState.u.Continue2.ContinueStatus) != FALSE)
-            {
-                BdGetStateChange(&ManipulateState, ContextRecord);
-                BdSerialPrint("<<< BdSendWaitContinue 2 - ContinueSuccess\n");
-                return ContinueSuccess;
-            }
-            else
-            {
-                BdSerialPrint("<<< BdSendWaitContinue 2 - ContinueError\n");
-                return ContinueError;
-            }
-
-            break;
-
-        case DbgKdRebootApi:
-#if defined(_AMD64_)
-            ResetWarm();
-#elif defined(_ARM64_)
-            LibResetSystem(EfiResetWarm, 0, 0, NULL);
-#endif
-            break;
-
-        case DbgKdGetVersionApi:
-            BdGetVersion(&ManipulateState);
-            break;
-
-        case DbgKdWriteBreakPointExApi:
-            Status = BdWriteBreakPointEx(&ManipulateState, &MessageData);
-
-            if (Status)
-            {
-                ManipulateState.ApiNumber = DbgKdContinueApi;
-                ManipulateState.u.Continue.ContinueStatus = Status;
-                return ContinueError;
-            }
-
-            break;
-
-        case DbgKdRestoreBreakPointExApi:
-            BdRestoreBreakPointEx(&ManipulateState, &MessageData);
-            break;
-
-        //
-        // Prevent spurious PACKET_TYPE_KD_STATE_MANIPULATE packets with a
-        // ReturnStatus of STATUS_UNSUCCESSFUL from being sent for these APIs
-        // since no response is expected.  Sending the spurious response can
-        // cause the host and target to get out of sync.
-        //
-
-        case DbgKdSetSpecialCallApi:
-        case DbgKdClearSpecialCallsApi:
-        case DbgKdSetInternalBreakPointApi:
-        case DbgKdClearAllInternalBreakpointsApi:
-            break;
-
-        //
-        // Invalid message.
-        //
-
-        default:
-            MessageData.Length = 0;
-            ManipulateState.ReturnStatus = STATUS_UNSUCCESSFUL;
-            BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                         &MessageHeader,
-                         &MessageData);
-
-            break;
+      case DbgKdContinueApi:
+        if (NT_SUCCESS (ManipulateState.u.Continue.ContinueStatus) != FALSE) {
+          BdSerialPrint ("<<< BdSendWaitContinue 1 - ContinueSuccess\n");
+          return ContinueSuccess;
+        } else {
+          BdSerialPrint ("<<< BdSendWaitContinue 1 - ContinueError\n");
+          return ContinueError;
         }
-    }
-}
 
+        break;
+
+      case DbgKdContinueApi2:
+        if (NT_SUCCESS (ManipulateState.u.Continue2.ContinueStatus) != FALSE) {
+          BdGetStateChange (&ManipulateState, ContextRecord);
+          BdSerialPrint ("<<< BdSendWaitContinue 2 - ContinueSuccess\n");
+          return ContinueSuccess;
+        } else {
+          BdSerialPrint ("<<< BdSendWaitContinue 2 - ContinueError\n");
+          return ContinueError;
+        }
+
+        break;
+
+      case DbgKdRebootApi:
+ #if defined (_AMD64_)
+        ResetWarm ();
+ #elif defined (_ARM64_)
+        LibResetSystem (EfiResetWarm, 0, 0, NULL);
+ #endif
+        break;
+
+      case DbgKdGetVersionApi:
+        BdGetVersion (&ManipulateState);
+        break;
+
+      case DbgKdWriteBreakPointExApi:
+        Status = BdWriteBreakPointEx (&ManipulateState, &MessageData);
+
+        if (Status) {
+          ManipulateState.ApiNumber                 = DbgKdContinueApi;
+          ManipulateState.u.Continue.ContinueStatus = Status;
+          return ContinueError;
+        }
+
+        break;
+
+      case DbgKdRestoreBreakPointExApi:
+        BdRestoreBreakPointEx (&ManipulateState, &MessageData);
+        break;
+
+      //
+      // Prevent spurious PACKET_TYPE_KD_STATE_MANIPULATE packets with a
+      // ReturnStatus of STATUS_UNSUCCESSFUL from being sent for these APIs
+      // since no response is expected.  Sending the spurious response can
+      // cause the host and target to get out of sync.
+      //
+
+      case DbgKdSetSpecialCallApi:
+      case DbgKdClearSpecialCallsApi:
+      case DbgKdSetInternalBreakPointApi:
+      case DbgKdClearAllInternalBreakpointsApi:
+        break;
+
+      //
+      // Invalid message.
+      //
+
+      default:
+        MessageData.Length           = 0;
+        ManipulateState.ReturnStatus = STATUS_UNSUCCESSFUL;
+        BdSendPacket (
+          PACKET_TYPE_KD_STATE_MANIPULATE,
+          &MessageHeader,
+          &MessageData
+          );
+
+        break;
+    }
+  }
+}
 
 VOID
 BdpSetCommonState (
-    __in UINT32 NewState,
-    __in PCONTEXT ContextRecord,
-    __out PDBGKD_ANY_WAIT_STATE_CHANGE WaitStateChange
-    )
+  __in UINT32                         NewState,
+  __in PCONTEXT                       ContextRecord,
+  __out PDBGKD_ANY_WAIT_STATE_CHANGE  WaitStateChange
+  )
 {
-    UINT16 InstrCount;
-    PUINT8 InstrStream;
-    PCHAR PcMemory;
+  UINT16  InstrCount;
+  PUINT8  InstrStream;
+  PCHAR   PcMemory;
 
-    WaitStateChange->NewState = NewState;
-    WaitStateChange->ProcessorLevel = 0;
-    WaitStateChange->Processor = 0;
-    WaitStateChange->NumberProcessors = 1;
-    WaitStateChange->Thread = 0;
-    PcMemory = (PCHAR)(UINTN)CONTEXT_TO_PROGRAM_COUNTER(ContextRecord);
-    WaitStateChange->ProgramCounter = (UINT64)(LONG64)(LONG_PTR)PcMemory;
+  WaitStateChange->NewState         = NewState;
+  WaitStateChange->ProcessorLevel   = 0;
+  WaitStateChange->Processor        = 0;
+  WaitStateChange->NumberProcessors = 1;
+  WaitStateChange->Thread           = 0;
+  PcMemory                          = (PCHAR)(UINTN)CONTEXT_TO_PROGRAM_COUNTER (ContextRecord);
+  WaitStateChange->ProgramCounter   = (UINT64)(LONG64)(LONG_PTR)PcMemory;
 
-    ZeroMem(&WaitStateChange->AnyControlReport,
-            sizeof(WaitStateChange->AnyControlReport));
+  ZeroMem (
+    &WaitStateChange->AnyControlReport,
+    sizeof (WaitStateChange->AnyControlReport)
+    );
 
-    //
-    // Copy instruction stream immediately following location of event.
-    //
+  //
+  // Copy instruction stream immediately following location of event.
+  //
 
-    InstrStream = WaitStateChange->ControlReport.InstructionStream;
-    InstrCount =
-        (UINT16)BdMoveMemory((PCHAR)InstrStream, PcMemory, DBGKD_MAXSTREAM);
-    WaitStateChange->ControlReport.InstructionCount = InstrCount;
+  InstrStream = WaitStateChange->ControlReport.InstructionStream;
+  InstrCount  =
+    (UINT16)BdMoveMemory ((PCHAR)InstrStream, PcMemory, DBGKD_MAXSTREAM);
+  WaitStateChange->ControlReport.InstructionCount = InstrCount;
 
-    //
-    // Clear breakpoints in copied area.
-    // If there were any breakpoints cleared, recopy the instruction area
-    // without them.
-    //
+  //
+  // Clear breakpoints in copied area.
+  // If there were any breakpoints cleared, recopy the instruction area
+  // without them.
+  //
 
-    if (BdDeleteBreakpointRange((UINT_PTR)PcMemory,
-                                   (UINT_PTR)PcMemory + InstrCount - 1))
-    {
-        BdMoveMemory((PCHAR)InstrStream, PcMemory, InstrCount);
-    }
+  if (BdDeleteBreakpointRange (
+        (UINT_PTR)PcMemory,
+        (UINT_PTR)PcMemory + InstrCount - 1
+        ))
+  {
+    BdMoveMemory ((PCHAR)InstrStream, PcMemory, InstrCount);
+  }
 }
-
 
 LOGICAL
 BdReportExceptionStateChange (
-    __in PEXCEPTION_RECORD ExceptionRecord,
-    __inout PCONTEXT ContextRecord,
-    __in BOOLEAN FirstChance
-    )
+  __in PEXCEPTION_RECORD  ExceptionRecord,
+  __inout PCONTEXT        ContextRecord,
+  __in BOOLEAN            FirstChance
+  )
+
 /*++
 
 Routine Description:
@@ -356,70 +352,75 @@ Return Value:
 
 --*/
 {
-    STRING MessageData;
-    STRING MessageHeader;
-    KCONTINUE_STATUS Status;
-    DBGKD_ANY_WAIT_STATE_CHANGE WaitStateChange;
+  STRING                       MessageData;
+  STRING                       MessageHeader;
+  KCONTINUE_STATUS             Status;
+  DBGKD_ANY_WAIT_STATE_CHANGE  WaitStateChange;
 
-    ZeroMem(&WaitStateChange, sizeof(WaitStateChange));
+  ZeroMem (&WaitStateChange, sizeof (WaitStateChange));
 
-    do
+  do {
+    //
+    // Construct the wait state change message and message descriptor.
+    //
+    // N.B. All exceptions are reported as second chance exceptions since
+    //      the boot environment does contain any exception handling
+    //      system.
+    //
+
+    BdpSetCommonState (
+      DbgKdExceptionStateChange,
+      ContextRecord,
+      &WaitStateChange
+      );
+
+    if (sizeof (EXCEPTION_RECORD) ==
+        sizeof (WaitStateChange.u.Exception.ExceptionRecord))
     {
-        //
-        // Construct the wait state change message and message descriptor.
-        //
-        // N.B. All exceptions are reported as second chance exceptions since
-        //      the boot environment does contain any exception handling
-        //      system.
-        //
+      BdCopyMemory (
+        (PCHAR)&WaitStateChange.u.Exception.ExceptionRecord,
+        (PCHAR)ExceptionRecord,
+        sizeof (EXCEPTION_RECORD)
+        );
+    } else {
+      ExceptionRecord32To64 (
+        (PEXCEPTION_RECORD32)ExceptionRecord,
+        &WaitStateChange.u.Exception.ExceptionRecord
+        );
+    }
 
-        BdpSetCommonState(DbgKdExceptionStateChange, ContextRecord,
-                          &WaitStateChange);
+    WaitStateChange.u.Exception.FirstChance = FirstChance;
 
-        if (sizeof(EXCEPTION_RECORD) ==
-            sizeof(WaitStateChange.u.Exception.ExceptionRecord))
-        {
-            BdCopyMemory((PCHAR)&WaitStateChange.u.Exception.ExceptionRecord,
-                            (PCHAR)ExceptionRecord,
-                            sizeof(EXCEPTION_RECORD));
-        }
-        else
-        {
-            ExceptionRecord32To64((PEXCEPTION_RECORD32)ExceptionRecord,
-                                  &WaitStateChange.u.Exception.ExceptionRecord);
-        }
+    BdSetStateChange (&WaitStateChange, ContextRecord);
 
-        WaitStateChange.u.Exception.FirstChance = FirstChance;
+    MessageHeader.Length = sizeof (WaitStateChange);
+    MessageHeader.Buffer = (PCHAR)&WaitStateChange;
+    MessageData.Length   = 0;
 
-        BdSetStateChange(&WaitStateChange, ContextRecord);
+    //
+    // Send packet to the kernel debugger on the host machine,
+    // wait for answer.
+    //
 
-        MessageHeader.Length = sizeof(WaitStateChange);
-        MessageHeader.Buffer = (PCHAR)&WaitStateChange;
-        MessageData.Length = 0;
+    Status = BdSendWaitContinue (
+               PACKET_TYPE_KD_STATE_CHANGE64,
+               &MessageHeader,
+               &MessageData,
+               ContextRecord
+               );
+  } while (Status == ContinueProcessorReselected);
 
-        //
-        // Send packet to the kernel debugger on the host machine,
-        // wait for answer.
-        //
-
-        Status = BdSendWaitContinue(PACKET_TYPE_KD_STATE_CHANGE64,
-                                       &MessageHeader,
-                                       &MessageData,
-                                       ContextRecord);
-
-    } while (Status == ContinueProcessorReselected) ;
-
-    return (BOOLEAN) Status;
+  return (BOOLEAN)Status;
 }
-
 
 LOGICAL
 BdReportLoadSymbolsStateChange (
-    __in PSTRING PathName,
-    __in PKD_SYMBOLS_INFO SymbolInfo,
-    __in LOGICAL UnloadSymbols,
-    __inout PCONTEXT ContextRecord
-    )
+  __in PSTRING           PathName,
+  __in PKD_SYMBOLS_INFO  SymbolInfo,
+  __in LOGICAL           UnloadSymbols,
+  __inout PCONTEXT       ContextRecord
+  )
+
 /*++
 
 Routine Description:
@@ -449,60 +450,64 @@ Return Value:
 
 --*/
 {
-    PSTRING AdditionalData;
-    STRING MessageData;
-    STRING MessageHeader;
-    KCONTINUE_STATUS Status;
-    DBGKD_ANY_WAIT_STATE_CHANGE WaitStateChange;
+  PSTRING                      AdditionalData;
+  STRING                       MessageData;
+  STRING                       MessageHeader;
+  KCONTINUE_STATUS             Status;
+  DBGKD_ANY_WAIT_STATE_CHANGE  WaitStateChange;
 
-    BdSerialPrint(">>> BdReportLoadSymbolsStateChange\n");
+  BdSerialPrint (">>> BdReportLoadSymbolsStateChange\n");
 
-    do {
-        //
-        // Construct the wait state change message and message descriptor.
-        //
+  do {
+    //
+    // Construct the wait state change message and message descriptor.
+    //
 
-        BdpSetCommonState(DbgKdLoadSymbolsStateChange, ContextRecord,
-                             &WaitStateChange);
-        BdSetContextState(&WaitStateChange, ContextRecord);
+    BdpSetCommonState (
+      DbgKdLoadSymbolsStateChange,
+      ContextRecord,
+      &WaitStateChange
+      );
+    BdSetContextState (&WaitStateChange, ContextRecord);
 
-        WaitStateChange.u.LoadSymbols.UnloadSymbols = (BOOLEAN)UnloadSymbols;
-        WaitStateChange.u.LoadSymbols.BaseOfDll = (UINT64)SymbolInfo->BaseOfDll;
-        WaitStateChange.u.LoadSymbols.ProcessId = SymbolInfo->ProcessId;
-        WaitStateChange.u.LoadSymbols.CheckSum = SymbolInfo->CheckSum;
-        WaitStateChange.u.LoadSymbols.SizeOfImage = SymbolInfo->SizeOfImage;
-        if (PathName)
-        {
-            WaitStateChange.u.LoadSymbols.PathNameLength =
-                (UINT32)BdMoveMemory((PCHAR)BdMessageBuffer,
-                                (PCHAR)PathName->Buffer,
-                                PathName->Length) + 1;
+    WaitStateChange.u.LoadSymbols.UnloadSymbols = (BOOLEAN)UnloadSymbols;
+    WaitStateChange.u.LoadSymbols.BaseOfDll     = (UINT64)SymbolInfo->BaseOfDll;
+    WaitStateChange.u.LoadSymbols.ProcessId     = SymbolInfo->ProcessId;
+    WaitStateChange.u.LoadSymbols.CheckSum      = SymbolInfo->CheckSum;
+    WaitStateChange.u.LoadSymbols.SizeOfImage   = SymbolInfo->SizeOfImage;
+    if (PathName) {
+      WaitStateChange.u.LoadSymbols.PathNameLength =
+        (UINT32)BdMoveMemory (
+                  (PCHAR)BdMessageBuffer,
+                  (PCHAR)PathName->Buffer,
+                  PathName->Length
+                  ) + 1;
 
-            MessageData.Buffer = (PCHAR)(&BdMessageBuffer[0]);
-            MessageData.Length = (UINT16)WaitStateChange.u.LoadSymbols.PathNameLength;
-            MessageData.Buffer[MessageData.Length-1] = '\0';
-            AdditionalData = &MessageData;
-        }
-        else
-        {
-            WaitStateChange.u.LoadSymbols.PathNameLength = 0;
-            AdditionalData = NULL;
-        }
+      MessageData.Buffer                       = (PCHAR)(&BdMessageBuffer[0]);
+      MessageData.Length                       = (UINT16)WaitStateChange.u.LoadSymbols.PathNameLength;
+      MessageData.Buffer[MessageData.Length-1] = '\0';
+      AdditionalData                           = &MessageData;
+    } else {
+      WaitStateChange.u.LoadSymbols.PathNameLength = 0;
+      AdditionalData                               = NULL;
+    }
 
-        MessageHeader.Length = sizeof(WaitStateChange);
-        MessageHeader.Buffer = (PCHAR)&WaitStateChange;
+    MessageHeader.Length = sizeof (WaitStateChange);
+    MessageHeader.Buffer = (PCHAR)&WaitStateChange;
 
-        //
-        // Send packet to the kernel debugger on the host machine, wait
-        // for the reply.
-        //
+    //
+    // Send packet to the kernel debugger on the host machine, wait
+    // for the reply.
+    //
 
-        Status = BdSendWaitContinue(PACKET_TYPE_KD_STATE_CHANGE64,
-                                       &MessageHeader,
-                                       AdditionalData,
-                                       ContextRecord);
-    } while (Status == ContinueProcessorReselected);
+    Status = BdSendWaitContinue (
+               PACKET_TYPE_KD_STATE_CHANGE64,
+               &MessageHeader,
+               AdditionalData,
+               ContextRecord
+               );
+  } while (Status == ContinueProcessorReselected);
 
-    BdSerialPrint("<<< BdReportLoadSymbolsStateChange status %d\n", Status);
-    return (BOOLEAN) Status;
+  BdSerialPrint ("<<< BdReportLoadSymbolsStateChange status %d\n", Status);
+  return (BOOLEAN)Status;
 }

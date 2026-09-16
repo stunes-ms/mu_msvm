@@ -18,14 +18,11 @@ Abstract:
 
 VOID
 BlArchSweepIcacheRange (
-  __in PVOID BaseAddress,
-  __in SIZE_T Length
+  __in PVOID   BaseAddress,
+  __in SIZE_T  Length
   )
 {
-    WriteBackDataCacheRange(BaseAddress, Length);
+  WriteBackDataCacheRange (BaseAddress, Length);
 
-    ArmInvalidateInstructionCache();
+  ArmInvalidateInstructionCache ();
 }
-
-
-

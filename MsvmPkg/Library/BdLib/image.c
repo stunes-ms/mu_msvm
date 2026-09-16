@@ -38,10 +38,11 @@ Environment:
 #include <Private/EfiNt.h>
 
 UINTN
-BdGetModuleName(
-    _In_        PE_COFF_LOADER_IMAGE_CONTEXT   *ImageContext,
-    _Out_       CHAR8                         **ModuleName
-    )
+BdGetModuleName (
+  _In_        PE_COFF_LOADER_IMAGE_CONTEXT  *ImageContext,
+  _Out_       CHAR8                         **ModuleName
+  )
+
 /*++
 
 Routine Description:
@@ -64,47 +65,42 @@ Return Value:
 
 --*/
 {
-    CHAR8 *pdbPath = ImageContext->PdbPointer;
-    CHAR8 *pdbName;
-    CHAR8 *pdbExt;
+  CHAR8  *pdbPath = ImageContext->PdbPointer;
+  CHAR8  *pdbName;
+  CHAR8  *pdbExt;
 
-    if (pdbPath != NULL)
+  if (pdbPath != NULL) {
+    //
+    // Search backwards from the end of the path string
+    // and stop at the beginning of the string or first
+    // path separator ('\').
+    //
+    for (pdbName = pdbPath + AsciiStrLen (pdbPath), pdbExt = pdbName;
+         pdbName > pdbPath && pdbName[-1] != '\\';
+         pdbName -= 1)
     {
-        //
-        // Search backwards from the end of the path string
-        // and stop at the beginning of the string or first
-        // path separator ('\').
-        //
-        for (pdbName = pdbPath + AsciiStrLen(pdbPath), pdbExt = pdbName;
-             pdbName > pdbPath && pdbName[-1] != '\\';
-             pdbName -= 1)
-        {
-            if (*pdbName == '.')
-            {
-                pdbExt = pdbName;
-            }
-        }
-
-        DEBUG ((EFI_D_INFO, "PDB Name: %a\n", pdbName));
-
-        *ModuleName = pdbName;
-        return pdbExt - pdbName;
-    }
-    else
-    {
-        *ModuleName = NULL;
-        return 0;
+      if (*pdbName == '.') {
+        pdbExt = pdbName;
+      }
     }
 
+    DEBUG ((EFI_D_INFO, "PDB Name: %a\n", pdbName));
+
+    *ModuleName = pdbName;
+    return pdbExt - pdbName;
+  } else {
+    *ModuleName = NULL;
+    return 0;
+  }
 }
 
-
 EFI_STATUS
-BdAddModuleInfo(
-    _Inout_     PLIST_ENTRY                     ModuleList,
-    _In_        PE_COFF_LOADER_IMAGE_CONTEXT   *ImageContext,
-    _Out_       PLDR_DATA_TABLE_ENTRY          *AddedEntry
-    )
+BdAddModuleInfo (
+  _Inout_     PLIST_ENTRY                   ModuleList,
+  _In_        PE_COFF_LOADER_IMAGE_CONTEXT  *ImageContext,
+  _Out_       PLDR_DATA_TABLE_ENTRY         *AddedEntry
+  )
+
 /*++
 
 Routine Description:
@@ -125,94 +121,88 @@ Return Value:
 
 --*/
 {
-    LDR_DATA_TABLE_ENTRY *entry;
-    CHAR8 *moduleName;
-    UINTN moduleNameLength = 0;
-    UINTN nameByteCount = 0;
-    EFI_IMAGE_OPTIONAL_HEADER_UNION *ntHeader;
+  LDR_DATA_TABLE_ENTRY             *entry;
+  CHAR8                            *moduleName;
+  UINTN                            moduleNameLength = 0;
+  UINTN                            nameByteCount    = 0;
+  EFI_IMAGE_OPTIONAL_HEADER_UNION  *ntHeader;
 
-    moduleNameLength = BdGetModuleName(ImageContext, &moduleName);
+  moduleNameLength = BdGetModuleName (ImageContext, &moduleName);
 
-    if (moduleNameLength > 0)
-    {
-        nameByteCount = moduleNameLength * sizeof(CHAR16) + sizeof(L".efi");
-    }
+  if (moduleNameLength > 0) {
+    nameByteCount = moduleNameLength * sizeof (CHAR16) + sizeof (L".efi");
+  }
 
+  //
+  // N.B.
+  //   The string buffer for BaseDllName is directly after the LDR_DATA_TABLE_ENTRY
+  //   struct.  If this changes BdAddUnloadedModuleInfo will also need to change.
+  //
+  entry = AllocateZeroPool (sizeof (*entry) + nameByteCount);
+  if (entry == NULL) {
+    *AddedEntry = NULL;
+    return EFI_OUT_OF_RESOURCES;
+  }
+
+  //
+  // N.B.
+  //      The initial image load for DxeCore the ImageContext is very minimal.
+  //      Make sure the needed fields are initialized in InitializeDxeCoreImageContext.
+  //
+  ASSERT (ImageContext->ImageSize <= MAX_UINT32);
+  entry->SizeOfImage = (UINT32)ImageContext->ImageSize;
+  entry->DllBase     = (UINTN)ImageContext->ImageAddress;
+  entry->EntryPoint  = (UINTN)ImageContext->EntryPoint;
+
+  //
+  // Checksum is not provided in the EFI image context
+  // get it from the PE header directly.
+  //
+  ntHeader = (EFI_IMAGE_OPTIONAL_HEADER_UNION *)((UINT8 *)(UINTN)ImageContext->ImageAddress +
+                                                 ImageContext->PeCoffHeaderOffset);
+
+  if (ntHeader->Pe32.Signature == EFI_IMAGE_NT_OPTIONAL_HDR64_MAGIC) {
+    entry->TimeDateStamp = ntHeader->Pe32Plus.FileHeader.TimeDateStamp;
+    entry->CheckSum      = ntHeader->Pe32Plus.OptionalHeader.CheckSum;
+  } else if (ntHeader->Pe32.Signature == EFI_IMAGE_NT_OPTIONAL_HDR32_MAGIC) {
+    entry->TimeDateStamp = ntHeader->Pe32.FileHeader.TimeDateStamp;
+    entry->CheckSum      = ntHeader->Pe32.OptionalHeader.CheckSum;
+  } else {
     //
-    // N.B.
-    //   The string buffer for BaseDllName is directly after the LDR_DATA_TABLE_ENTRY
-    //   struct.  If this changes BdAddUnloadedModuleInfo will also need to change.
+    // Unknown or unsupported image format (could be a TE image)
+    // Checksum and timestamp are already zero.
     //
-    entry = AllocateZeroPool(sizeof(*entry) + nameByteCount);
-    if (entry == NULL)
-    {
-        *AddedEntry = NULL;
-        return EFI_OUT_OF_RESOURCES;
-    }
+  }
 
-    //
-    // N.B.
-    //      The initial image load for DxeCore the ImageContext is very minimal.
-    //      Make sure the needed fields are initialized in InitializeDxeCoreImageContext.
-    //
-    ASSERT(ImageContext->ImageSize <= MAX_UINT32);
-    entry->SizeOfImage = (UINT32)ImageContext->ImageSize;
-    entry->DllBase     = (UINTN)ImageContext->ImageAddress;
-    entry->EntryPoint  = (UINTN)ImageContext->EntryPoint;
+  if (moduleNameLength != 0) {
+    entry->BaseDllName.Buffer = (CHAR16 *)(entry + 1);
+    UnicodeSPrint (
+      entry->BaseDllName.Buffer,
+      nameByteCount,
+      L"%.*a.efi",
+      moduleNameLength,
+      moduleName
+      );
 
-    //
-    // Checksum is not provided in the EFI image context
-    // get it from the PE header directly.
-    //
-    ntHeader = (EFI_IMAGE_OPTIONAL_HEADER_UNION*)((UINT8*)(UINTN)ImageContext->ImageAddress +
-                ImageContext->PeCoffHeaderOffset);
+    entry->BaseDllName.Length        = (UINT16)nameByteCount - sizeof (CHAR16);
+    entry->BaseDllName.MaximumLength = (UINT16)nameByteCount;
+  }
 
-    if (ntHeader->Pe32.Signature == EFI_IMAGE_NT_OPTIONAL_HDR64_MAGIC)
-    {
-        entry->TimeDateStamp = ntHeader->Pe32Plus.FileHeader.TimeDateStamp;
-        entry->CheckSum      = ntHeader->Pe32Plus.OptionalHeader.CheckSum;
-    }
-    else if (ntHeader->Pe32.Signature == EFI_IMAGE_NT_OPTIONAL_HDR32_MAGIC)
-    {
-        entry->TimeDateStamp = ntHeader->Pe32.FileHeader.TimeDateStamp;
-        entry->CheckSum      = ntHeader->Pe32.OptionalHeader.CheckSum;
-    }
-    else
-    {
-        //
-        // Unknown or unsupported image format (could be a TE image)
-        // Checksum and timestamp are already zero.
-        //
-    }
+  entry->LoadCount = 1;
+  InsertTailList (ModuleList, &entry->InLoadOrderLinks);
+  BdModuleListCount++;
+  *AddedEntry = entry;
 
-    if (moduleNameLength != 0)
-    {
-        entry->BaseDllName.Buffer = (CHAR16 *)(entry + 1);
-        UnicodeSPrint(entry->BaseDllName.Buffer,
-                      nameByteCount,
-                      L"%.*a.efi",
-                      moduleNameLength,
-                      moduleName);
-
-        entry->BaseDllName.Length = (UINT16)nameByteCount - sizeof(CHAR16);
-        entry->BaseDllName.MaximumLength = (UINT16)nameByteCount;
-    }
-
-    entry->LoadCount = 1;
-    InsertTailList(ModuleList, &entry->InLoadOrderLinks);
-    BdModuleListCount++;
-    *AddedEntry = entry;
-
-    return EFI_SUCCESS;
+  return EFI_SUCCESS;
 }
 
-
 EFI_STATUS
-BdFindAndRemoveModuleInfo(
-    _Inout_     PLIST_ENTRY             ModuleListHead,
-    _In_        UINTN                   ImageBase,
-    _Out_       PLDR_DATA_TABLE_ENTRY  *Module
-    )
+BdFindAndRemoveModuleInfo (
+  _Inout_     PLIST_ENTRY            ModuleListHead,
+  _In_        UINTN                  ImageBase,
+  _Out_       PLDR_DATA_TABLE_ENTRY  *Module
+  )
+
 /*++
 
 Routine Description:
@@ -237,49 +227,46 @@ Return Value:
 
 --*/
 {
-    LIST_ENTRY *entry = ModuleListHead->ForwardLink;
-    EFI_STATUS status = EFI_NOT_FOUND;
+  LIST_ENTRY  *entry = ModuleListHead->ForwardLink;
+  EFI_STATUS  status = EFI_NOT_FOUND;
 
-    *Module = NULL;
+  *Module = NULL;
 
-    while (entry != ModuleListHead)
-    {
-        LDR_DATA_TABLE_ENTRY *module = CONTAINING_RECORD(entry, LDR_DATA_TABLE_ENTRY, InLoadOrderLinks);
-        if (module->DllBase == ImageBase)
-        {
-            //
-            // This indicates an attempt to remove the first module loaded, DxeCore
-            // (see call to PeCoffLoaderRelocateImageExtraAction in DxeMain) and should never
-            // happen.
-            // ASSERT and fail just in case as removing the entry will invalidate
-            // BdModuleDataTableEntry
-            //
-            if (entry == (PLIST_ENTRY)BdModuleDataTableEntry)
-            {
-                ASSERT(FALSE);
-                status = EFI_LOAD_ERROR;
-                break;
-            }
+  while (entry != ModuleListHead) {
+    LDR_DATA_TABLE_ENTRY  *module = CONTAINING_RECORD (entry, LDR_DATA_TABLE_ENTRY, InLoadOrderLinks);
+    if (module->DllBase == ImageBase) {
+      //
+      // This indicates an attempt to remove the first module loaded, DxeCore
+      // (see call to PeCoffLoaderRelocateImageExtraAction in DxeMain) and should never
+      // happen.
+      // ASSERT and fail just in case as removing the entry will invalidate
+      // BdModuleDataTableEntry
+      //
+      if (entry == (PLIST_ENTRY)BdModuleDataTableEntry) {
+        ASSERT (FALSE);
+        status = EFI_LOAD_ERROR;
+        break;
+      }
 
-            // module found, remove it from the list and return it.
-            RemoveEntryList(entry);
-            BdModuleListCount--;
-            *Module = module;
-            status = EFI_SUCCESS;
-            break;
-        }
-
-        entry = entry->ForwardLink;
+      // module found, remove it from the list and return it.
+      RemoveEntryList (entry);
+      BdModuleListCount--;
+      *Module = module;
+      status  = EFI_SUCCESS;
+      break;
     }
 
-    return status;
+    entry = entry->ForwardLink;
+  }
+
+  return status;
 }
 
-
 VOID
-BdAddUnloadedModuleInfo(
-    _In_        PLDR_DATA_TABLE_ENTRY   Module
-    )
+BdAddUnloadedModuleInfo (
+  _In_        PLDR_DATA_TABLE_ENTRY  Module
+  )
+
 /*++
 
 Routine Description:
@@ -296,48 +283,46 @@ Return Value:
 
 --*/
 {
-    PEFI_UNLOADED_MODULE pUnloadEntry;
+  PEFI_UNLOADED_MODULE  pUnloadEntry;
 
-    if (BdLastUnloadedModule >= BD_MAX_UNLOADED_MODULES)
-    {
-        BdLastUnloadedModule = 0;
-    }
+  if (BdLastUnloadedModule >= BD_MAX_UNLOADED_MODULES) {
+    BdLastUnloadedModule = 0;
+  }
 
-    pUnloadEntry = &BdUnloadedModules[BdLastUnloadedModule];
+  pUnloadEntry = &BdUnloadedModules[BdLastUnloadedModule];
 
+  //
+  // Free current entry if needed.
+  //
+  if (pUnloadEntry->Name.Buffer != NULL) {
     //
-    // Free current entry if needed.
+    // N.B.
+    //   The string buffer is allocated directly after the LDR_DATA_TABLE_ENTRY
+    //   struct.  Subtract to get to the start of LDR_DATA_TABLE_ENTRY.
     //
-    if (pUnloadEntry->Name.Buffer != NULL)
-    {
-        //
-        // N.B.
-        //   The string buffer is allocated directly after the LDR_DATA_TABLE_ENTRY
-        //   struct.  Subtract to get to the start of LDR_DATA_TABLE_ENTRY.
-        //
-        LDR_DATA_TABLE_ENTRY* oldEntry =
-            (PLDR_DATA_TABLE_ENTRY)((PUCHAR)pUnloadEntry->Name.Buffer - sizeof(LDR_DATA_TABLE_ENTRY));
+    LDR_DATA_TABLE_ENTRY  *oldEntry =
+      (PLDR_DATA_TABLE_ENTRY)((PUCHAR)pUnloadEntry->Name.Buffer - sizeof (LDR_DATA_TABLE_ENTRY));
 
-        FreePool(oldEntry);
-    }
+    FreePool (oldEntry);
+  }
 
-    pUnloadEntry->Name.Buffer = Module->BaseDllName.Buffer;
-    pUnloadEntry->Name.Length = Module->BaseDllName.Length;
-    pUnloadEntry->Name.MaximumLength = Module->BaseDllName.MaximumLength;
+  pUnloadEntry->Name.Buffer        = Module->BaseDllName.Buffer;
+  pUnloadEntry->Name.Length        = Module->BaseDllName.Length;
+  pUnloadEntry->Name.MaximumLength = Module->BaseDllName.MaximumLength;
 
-    pUnloadEntry->StartAddress = (PVOID)Module->DllBase;
-    pUnloadEntry->EndAddress   = (PUCHAR)Module->DllBase + Module->SizeOfImage;
-    pUnloadEntry->CurrentTime  = GetPerformanceCounter();
+  pUnloadEntry->StartAddress = (PVOID)Module->DllBase;
+  pUnloadEntry->EndAddress   = (PUCHAR)Module->DllBase + Module->SizeOfImage;
+  pUnloadEntry->CurrentTime  = GetPerformanceCounter ();
 
-    BdLastUnloadedModule++;
+  BdLastUnloadedModule++;
 }
 
-
 VOID
-BdImageNotification(
-    _In_        PLDR_DATA_TABLE_ENTRY   Image,
-    _In_        UINT8                   Operation
-    )
+BdImageNotification (
+  _In_        PLDR_DATA_TABLE_ENTRY  Image,
+  _In_        UINT8                  Operation
+  )
+
 /*++
 
 Routine Description:
@@ -356,59 +341,58 @@ Return Value:
 
 --*/
 {
-    CHAR8 buffer[BD_MAXIMUM_FILENAME_SIZE];
-    KD_SYMBOLS_INFO symbolInfo;
-    PUNICODE_STRING baseDllName;
-    UINTN length;
-    STRING string;
+  CHAR8            buffer[BD_MAXIMUM_FILENAME_SIZE];
+  KD_SYMBOLS_INFO  symbolInfo;
+  PUNICODE_STRING  baseDllName;
+  UINTN            length;
+  STRING           string;
 
-    ASSERT((Operation == BREAKPOINT_LOAD_SYMBOLS) ||
-           (Operation == BREAKPOINT_UNLOAD_SYMBOLS));
+  ASSERT (
+    (Operation == BREAKPOINT_LOAD_SYMBOLS) ||
+    (Operation == BREAKPOINT_UNLOAD_SYMBOLS)
+    );
 
-    if (!BdSubsystemInitialized)
-    {
-        return;
+  if (!BdSubsystemInitialized) {
+    return;
+  }
+
+  string.Buffer        = buffer;
+  string.MaximumLength = ARRAY_SIZE (buffer);
+  string.Length        = 0;
+
+  //
+  // The module entry stores the PDB name as Unicode
+  // If it's valid, convert the name to ASCII for the debug service API.
+  //
+  baseDllName = &Image->BaseDllName;
+  if (baseDllName->Length > 0) {
+    length = (baseDllName->Length / sizeof (WCHAR)) + 1;
+
+    if (length > string.MaximumLength) {
+      length = string.MaximumLength;
     }
 
     string.Buffer = buffer;
-    string.MaximumLength = ARRAY_SIZE(buffer);
-    string.Length = 0;
+    AsciiSPrintUnicodeFormat (string.Buffer, length, L"%s", baseDllName->Buffer);
+    string.Length        = (USHORT)AsciiStrLen (string.Buffer);
+    string.MaximumLength = (USHORT)length;
+  }
 
-    //
-    // The module entry stores the PDB name as Unicode
-    // If it's valid, convert the name to ASCII for the debug service API.
-    //
-    baseDllName = &Image->BaseDllName;
-    if (baseDllName->Length > 0)
-    {
-        length = (baseDllName->Length / sizeof(WCHAR)) + 1;
+  symbolInfo.SizeOfImage = Image->SizeOfImage;
+  symbolInfo.CheckSum    = Image->CheckSum;
+  symbolInfo.BaseOfDll   = (PVOID)Image->DllBase;
+  symbolInfo.ProcessId   = (UINT_PTR)-1;
 
-        if (length > string.MaximumLength)
-        {
-            length = string.MaximumLength;
-        }
-
-        string.Buffer = buffer;
-        AsciiSPrintUnicodeFormat(string.Buffer, length, L"%s", baseDllName->Buffer);
-        string.Length = (USHORT)AsciiStrLen(string.Buffer);
-        string.MaximumLength = (USHORT)length;
-    }
-
-    symbolInfo.SizeOfImage = Image->SizeOfImage;
-    symbolInfo.CheckSum    = Image->CheckSum;
-    symbolInfo.BaseOfDll   = (PVOID)Image->DllBase;
-    symbolInfo.ProcessId   = (UINT_PTR)-1;
-
-    DebugService2(&string, &symbolInfo, BREAKPOINT_LOAD_SYMBOLS);
-    DebugPollDebugger();
+  DebugService2 (&string, &symbolInfo, BREAKPOINT_LOAD_SYMBOLS);
+  DebugPollDebugger ();
 }
-
 
 VOID
 EFIAPI
 PeCoffLoaderRelocateImageExtraAction (
   IN OUT PE_COFF_LOADER_IMAGE_CONTEXT  *ImageContext
   )
+
 /*++
 
 Routine Description:
@@ -432,40 +416,40 @@ Return Value:
 
 --*/
 {
-    LDR_DATA_TABLE_ENTRY *entry;
-    EFI_STATUS status;
+  LDR_DATA_TABLE_ENTRY  *entry;
+  EFI_STATUS            status;
 
-    ASSERT (ImageContext != NULL);
+  ASSERT (ImageContext != NULL);
 
-    status = BdAddModuleInfo(&BdModuleList,
-                                ImageContext,
-                                &entry);
-    if (EFI_ERROR(status))
-    {
-        return;
-    }
+  status = BdAddModuleInfo (
+             &BdModuleList,
+             ImageContext,
+             &entry
+             );
+  if (EFI_ERROR (status)) {
+    return;
+  }
 
-    //
-    // Setup value of BdModuleTableEntry.
-    // This only needs to be done if not set and will most likely point to the module
-    // info for DxeCore (see first call to PeCoffLoaderRelocateImageExtraAction
-    // in DxeMain).
-    //
-    if (BdModuleDataTableEntry == NULL)
-    {
-        BdModuleDataTableEntry = (PLDR_DATA_TABLE_ENTRY)BdModuleList.ForwardLink;
-        BdDebuggerDataBlock.KernBase = ImageContext->ImageAddress;
-    }
+  //
+  // Setup value of BdModuleTableEntry.
+  // This only needs to be done if not set and will most likely point to the module
+  // info for DxeCore (see first call to PeCoffLoaderRelocateImageExtraAction
+  // in DxeMain).
+  //
+  if (BdModuleDataTableEntry == NULL) {
+    BdModuleDataTableEntry       = (PLDR_DATA_TABLE_ENTRY)BdModuleList.ForwardLink;
+    BdDebuggerDataBlock.KernBase = ImageContext->ImageAddress;
+  }
 
-    BdImageNotification(entry, BREAKPOINT_LOAD_SYMBOLS);
+  BdImageNotification (entry, BREAKPOINT_LOAD_SYMBOLS);
 }
-
 
 VOID
 EFIAPI
 PeCoffLoaderUnloadImageExtraAction (
   IN OUT PE_COFF_LOADER_IMAGE_CONTEXT  *ImageContext
   )
+
 /*++
 
 Routine Description:
@@ -487,25 +471,26 @@ Return Value:
 
 --*/
 {
-    LDR_DATA_TABLE_ENTRY *module;
-    EFI_STATUS status;
+  LDR_DATA_TABLE_ENTRY  *module;
+  EFI_STATUS            status;
 
-    ASSERT (ImageContext != NULL);
+  ASSERT (ImageContext != NULL);
 
-    status = BdFindAndRemoveModuleInfo(&BdModuleList,
-        (UINTN)ImageContext->ImageAddress,
-        &module);
+  status = BdFindAndRemoveModuleInfo (
+             &BdModuleList,
+             (UINTN)ImageContext->ImageAddress,
+             &module
+             );
 
-    if (EFI_ERROR(status))
-    {
-        //
-        // Didn't find the module.  Typically because it was never loaded and
-        // this function is called for LoadImage() failure cleanup.
-        // Therefore don't try to create and send the unload message to the debugger.
-        //
-        return;
-    }
+  if (EFI_ERROR (status)) {
+    //
+    // Didn't find the module.  Typically because it was never loaded and
+    // this function is called for LoadImage() failure cleanup.
+    // Therefore don't try to create and send the unload message to the debugger.
+    //
+    return;
+  }
 
-    BdAddUnloadedModuleInfo(module);
-    BdImageNotification(module, BREAKPOINT_UNLOAD_SYMBOLS);
+  BdAddUnloadedModuleInfo (module);
+  BdImageNotification (module, BREAKPOINT_UNLOAD_SYMBOLS);
 }

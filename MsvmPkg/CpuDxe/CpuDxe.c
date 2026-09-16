@@ -22,21 +22,21 @@ BOOLEAN     mIsFlushingGCD;
 #include <IsolationTypes.h>
 #include <Library/CrashLib.h>
 
-#if defined(MDE_CPU_X64)
+#if defined (MDE_CPU_X64)
 
-EFI_HV_PROTOCOL *mHv;
-EFI_EVENT   mEndOfDxeEvent;
+EFI_HV_PROTOCOL  *mHv;
+EFI_EVENT        mEndOfDxeEvent;
 
 #endif
 
 IA32_IDT_GATE_DESCRIPTOR  gIdtTable[X86_CPU_INTERRUPT_NUM] = { 0 };
 
-BOOLEAN                   mStrictIsolation;
-UINT32                    mIsolationType;
+BOOLEAN  mStrictIsolation;
+UINT32   mIsolationType;
 // MS_HYP_CHANGE END
 
-BOOLEAN     mIsAllocatingPageTable = FALSE;
-UINT64      mTimerPeriod           = 0;
+BOOLEAN  mIsAllocatingPageTable = FALSE;
+UINT64   mTimerPeriod           = 0;
 
 EFI_CPU_ARCH_PROTOCOL  gCpu = {
   CpuFlushCpuDataCache,
@@ -66,6 +66,7 @@ BdRegisterCpuInterruptHandler (
   IN EFI_EXCEPTION_TYPE         InterruptType,
   IN EFI_CPU_INTERRUPT_HANDLER  InterruptHandler
   );
+
 // MS_HYP_CHANGE END
 
 //
@@ -225,11 +226,11 @@ CpuRegisterInterruptHandler (
   )
 {
   // MS_HYP_CHANGE BEGIN
-#ifndef LEGACY_DEBUGGER
+ #ifndef LEGACY_DEBUGGER
   return RegisterCpuInterruptHandler (InterruptType, InterruptHandler);
-#else
+ #else
   return BdRegisterCpuInterruptHandler (InterruptType, InterruptHandler);
-#endif
+ #endif
   // MS_HYP_CHANGE END
 }
 
@@ -276,12 +277,12 @@ CpuGetTimerValue (
   *TimerValue = AsmReadTsc ();
 
   if (TimerPeriod != NULL) {
-      // MS_HYP_CHANGE BEGIN
-      //
-      // BugBug: Hard coded. Don't know how to do this generically
-      //
-      *TimerPeriod = 1000000000;
-      // MS_HYP_CHANGE END
+    // MS_HYP_CHANGE BEGIN
+    //
+    // BugBug: Hard coded. Don't know how to do this generically
+    //
+    *TimerPeriod = 1000000000;
+    // MS_HYP_CHANGE END
   }
 
   return EFI_SUCCESS;
@@ -337,16 +338,16 @@ CpuSetMemoryAttributes (
   IN UINT64                 Attributes
   )
 {
-  RETURN_STATUS             Status;
-  MTRR_MEMORY_CACHE_TYPE    CacheType;
+  RETURN_STATUS           Status;
+  MTRR_MEMORY_CACHE_TYPE  CacheType;
   // MS_HYP_CHANGE BEGIN
   // EFI_STATUS                MpStatus;
   // EFI_MP_SERVICES_PROTOCOL  *MpService;
   // MTRR_SETTINGS             MtrrSettings;
   // MS_HYP_CHANGE END
-  UINT64                    CacheAttributes;
-  UINT64                    MemoryAttributes;
-  MTRR_MEMORY_CACHE_TYPE    CurrentCacheType;
+  UINT64                  CacheAttributes;
+  UINT64                  MemoryAttributes;
+  MTRR_MEMORY_CACHE_TYPE  CurrentCacheType;
 
   //
   // If this function is called because GCD SetMemorySpaceAttributes () is called
@@ -424,11 +425,11 @@ CpuSetMemoryAttributes (
     CurrentCacheType = MtrrGetMemoryAttribute (BaseAddress);
 
     if (!mStrictIsolation && (CacheType != CacheWriteBack) && (CurrentCacheType != CacheType)) {
-
       if (!IsMtrrSupported ()) {
-          return EFI_INVALID_PARAMETER;
+        return EFI_INVALID_PARAMETER;
       }
-    // MS_HYP_CHANGE END
+
+      // MS_HYP_CHANGE END
 
       //
       // call MTRR library function
@@ -639,10 +640,11 @@ SetGcdMemorySpaceAttributes (
 
   return EFI_SUCCESS;
 }
+
 // MS_HYP_CHANGE BEGIN
 
-UINT64      mValidMtrrAddressMask;
-UINT64      mValidMtrrBitsMask;
+UINT64  mValidMtrrAddressMask;
+UINT64  mValidMtrrBitsMask;
 
 FIXED_MTRR  mFixedMtrrTable[] = {
   {
@@ -701,6 +703,7 @@ FIXED_MTRR  mFixedMtrrTable[] = {
     0x1000
   },
 };
+
 /**
   Initializes the valid bits mask and valid address mask for MTRRs.
 
@@ -728,6 +731,7 @@ InitializeMtrrMask (
   mValidMtrrBitsMask    = LShiftU64 (1, PhysicalAddressBits) - 1;
   mValidMtrrAddressMask = mValidMtrrBitsMask & 0xfffffffffffff000ULL;
 }
+
 // MS_HYP_CHANGE END
 
 /**
@@ -774,6 +778,7 @@ RefreshMemoryAttributesFromMtrr (
   // N.B. this below upstream logic can only be enabled when OpenVMM sets MTRRs in an
   //   architecturally-correct way (not with Hyper-V compatibility).  Until then,
   //   also fall back to Hyper-V specific code that can deal with the peculiar MTRRs.
+
   /*
   if (PcdGetBool(PcdMtrrsInitializedAtLoad))
   {
@@ -802,161 +807,161 @@ RefreshMemoryAttributesFromMtrr (
   else
   {
   */
-    UINTN                            SubIndex;
-    UINT64                           RegValue;
-    EFI_PHYSICAL_ADDRESS             BaseAddress;
-    UINT64                           Length;
-    UINT64                           Attributes;
-    UINT64                           CurrentAttributes;
-    UINT8                            MtrrType;
-    UINT64                           DefaultAttributes;
-    VARIABLE_MTRR                    VariableMtrr[MTRR_NUMBER_OF_VARIABLE_MTRR];
-    MTRR_FIXED_SETTINGS              MtrrFixedSettings;
-    UINT32                           FirmwareVariableMtrrCount;
-    UINT8                            DefaultMemoryType;
+  UINTN                 SubIndex;
+  UINT64                RegValue;
+  EFI_PHYSICAL_ADDRESS  BaseAddress;
+  UINT64                Length;
+  UINT64                Attributes;
+  UINT64                CurrentAttributes;
+  UINT8                 MtrrType;
+  UINT64                DefaultAttributes;
+  VARIABLE_MTRR         VariableMtrr[MTRR_NUMBER_OF_VARIABLE_MTRR];
+  MTRR_FIXED_SETTINGS   MtrrFixedSettings;
+  UINT32                FirmwareVariableMtrrCount;
+  UINT8                 DefaultMemoryType;
 
-    FirmwareVariableMtrrCount = GetFirmwareVariableMtrrCount ();
-    ASSERT (FirmwareVariableMtrrCount <= MTRR_NUMBER_OF_VARIABLE_MTRR);
+  FirmwareVariableMtrrCount = GetFirmwareVariableMtrrCount ();
+  ASSERT (FirmwareVariableMtrrCount <= MTRR_NUMBER_OF_VARIABLE_MTRR);
 
-    //
-    // Initialize the valid bits mask and valid address mask for MTRRs
-    //
-    InitializeMtrrMask ();
+  //
+  // Initialize the valid bits mask and valid address mask for MTRRs
+  //
+  InitializeMtrrMask ();
 
-    //
-    // Get the memory attribute of variable MTRRs
-    //
-    MtrrGetMemoryAttributeInVariableMtrr (
-      mValidMtrrBitsMask,
-      mValidMtrrAddressMask,
-      VariableMtrr
-      );
+  //
+  // Get the memory attribute of variable MTRRs
+  //
+  MtrrGetMemoryAttributeInVariableMtrr (
+    mValidMtrrBitsMask,
+    mValidMtrrAddressMask,
+    VariableMtrr
+    );
 
-    DefaultMemoryType = (UINT8)MtrrGetDefaultMemoryType ();
-    DefaultAttributes = GetMemorySpaceAttributeFromMtrrType (DefaultMemoryType);
+  DefaultMemoryType = (UINT8)MtrrGetDefaultMemoryType ();
+  DefaultAttributes = GetMemorySpaceAttributeFromMtrrType (DefaultMemoryType);
 
-    //
-    // Set default attributes to all spaces.
-    //
-    for (Index = 0; Index < NumberOfDescriptors; Index++) {
-      if (MemorySpaceMap[Index].GcdMemoryType == EfiGcdMemoryTypeNonExistent) {
-        continue;
-      }
+  //
+  // Set default attributes to all spaces.
+  //
+  for (Index = 0; Index < NumberOfDescriptors; Index++) {
+    if (MemorySpaceMap[Index].GcdMemoryType == EfiGcdMemoryTypeNonExistent) {
+      continue;
+    }
 
-      gDS->SetMemorySpaceAttributes (
-            MemorySpaceMap[Index].BaseAddress,
-            MemorySpaceMap[Index].Length,
-            (MemorySpaceMap[Index].Attributes & ~EFI_CACHE_ATTRIBUTE_MASK) |
-            (MemorySpaceMap[Index].Capabilities & DefaultAttributes)
+    gDS->SetMemorySpaceAttributes (
+           MemorySpaceMap[Index].BaseAddress,
+           MemorySpaceMap[Index].Length,
+           (MemorySpaceMap[Index].Attributes & ~EFI_CACHE_ATTRIBUTE_MASK) |
+           (MemorySpaceMap[Index].Capabilities & DefaultAttributes)
+           );
+  }
+
+  //
+  // Go for variable MTRRs with WB attribute
+  //
+  for (Index = 0; Index < FirmwareVariableMtrrCount; Index++) {
+    if (VariableMtrr[Index].Valid &&
+        (VariableMtrr[Index].Type == MTRR_CACHE_WRITE_BACK))
+    {
+      SetGcdMemorySpaceAttributes (
+        MemorySpaceMap,
+        NumberOfDescriptors,
+        VariableMtrr[Index].BaseAddress,
+        VariableMtrr[Index].Length,
+        EFI_MEMORY_WB
+        );
+    }
+  }
+
+  //
+  // Go for variable MTRRs with the attribute except for WB and UC attributes
+  //
+  for (Index = 0; Index < FirmwareVariableMtrrCount; Index++) {
+    if (VariableMtrr[Index].Valid &&
+        (VariableMtrr[Index].Type != MTRR_CACHE_WRITE_BACK) &&
+        (VariableMtrr[Index].Type != MTRR_CACHE_UNCACHEABLE))
+    {
+      Attributes = GetMemorySpaceAttributeFromMtrrType ((UINT8)VariableMtrr[Index].Type);
+      SetGcdMemorySpaceAttributes (
+        MemorySpaceMap,
+        NumberOfDescriptors,
+        VariableMtrr[Index].BaseAddress,
+        VariableMtrr[Index].Length,
+        Attributes
+        );
+    }
+  }
+
+  //
+  // Go for variable MTRRs with UC attribute
+  //
+  for (Index = 0; Index < FirmwareVariableMtrrCount; Index++) {
+    if (VariableMtrr[Index].Valid &&
+        (VariableMtrr[Index].Type == MTRR_CACHE_UNCACHEABLE))
+    {
+      SetGcdMemorySpaceAttributes (
+        MemorySpaceMap,
+        NumberOfDescriptors,
+        VariableMtrr[Index].BaseAddress,
+        VariableMtrr[Index].Length,
+        EFI_MEMORY_UC
+        );
+    }
+  }
+
+  //
+  // Go for fixed MTRRs
+  //
+  Attributes  = 0;
+  BaseAddress = 0;
+  Length      = 0;
+  MtrrGetFixedMtrr (&MtrrFixedSettings);
+  for (Index = 0; Index < MTRR_NUMBER_OF_FIXED_MTRR; Index++) {
+    RegValue = MtrrFixedSettings.Mtrr[Index];
+    //
+    // Check for continuous fixed MTRR sections
+    //
+    for (SubIndex = 0; SubIndex < 8; SubIndex++) {
+      MtrrType          = (UINT8)RShiftU64 (RegValue, SubIndex * 8);
+      CurrentAttributes = GetMemorySpaceAttributeFromMtrrType (MtrrType);
+      if (Length == 0) {
+        //
+        // A new MTRR attribute begins
+        //
+        Attributes = CurrentAttributes;
+      } else {
+        //
+        // If fixed MTRR attribute changed, then set memory attribute for previous attribute
+        //
+        if (CurrentAttributes != Attributes) {
+          SetGcdMemorySpaceAttributes (
+            MemorySpaceMap,
+            NumberOfDescriptors,
+            BaseAddress,
+            Length,
+            Attributes
             );
-    }
-
-    //
-    // Go for variable MTRRs with WB attribute
-    //
-    for (Index = 0; Index < FirmwareVariableMtrrCount; Index++) {
-      if (VariableMtrr[Index].Valid &&
-          (VariableMtrr[Index].Type == MTRR_CACHE_WRITE_BACK))
-      {
-        SetGcdMemorySpaceAttributes (
-          MemorySpaceMap,
-          NumberOfDescriptors,
-          VariableMtrr[Index].BaseAddress,
-          VariableMtrr[Index].Length,
-          EFI_MEMORY_WB
-          );
-      }
-    }
-
-    //
-    // Go for variable MTRRs with the attribute except for WB and UC attributes
-    //
-    for (Index = 0; Index < FirmwareVariableMtrrCount; Index++) {
-      if (VariableMtrr[Index].Valid &&
-          (VariableMtrr[Index].Type != MTRR_CACHE_WRITE_BACK) &&
-          (VariableMtrr[Index].Type != MTRR_CACHE_UNCACHEABLE))
-      {
-        Attributes = GetMemorySpaceAttributeFromMtrrType ((UINT8)VariableMtrr[Index].Type);
-        SetGcdMemorySpaceAttributes (
-          MemorySpaceMap,
-          NumberOfDescriptors,
-          VariableMtrr[Index].BaseAddress,
-          VariableMtrr[Index].Length,
-          Attributes
-          );
-      }
-    }
-
-    //
-    // Go for variable MTRRs with UC attribute
-    //
-    for (Index = 0; Index < FirmwareVariableMtrrCount; Index++) {
-      if (VariableMtrr[Index].Valid &&
-          (VariableMtrr[Index].Type == MTRR_CACHE_UNCACHEABLE))
-      {
-        SetGcdMemorySpaceAttributes (
-          MemorySpaceMap,
-          NumberOfDescriptors,
-          VariableMtrr[Index].BaseAddress,
-          VariableMtrr[Index].Length,
-          EFI_MEMORY_UC
-          );
-      }
-    }
-
-    //
-    // Go for fixed MTRRs
-    //
-    Attributes  = 0;
-    BaseAddress = 0;
-    Length      = 0;
-    MtrrGetFixedMtrr (&MtrrFixedSettings);
-    for (Index = 0; Index < MTRR_NUMBER_OF_FIXED_MTRR; Index++) {
-      RegValue = MtrrFixedSettings.Mtrr[Index];
-      //
-      // Check for continuous fixed MTRR sections
-      //
-      for (SubIndex = 0; SubIndex < 8; SubIndex++) {
-        MtrrType          = (UINT8)RShiftU64 (RegValue, SubIndex * 8);
-        CurrentAttributes = GetMemorySpaceAttributeFromMtrrType (MtrrType);
-        if (Length == 0) {
-          //
-          // A new MTRR attribute begins
-          //
-          Attributes = CurrentAttributes;
-        } else {
-          //
-          // If fixed MTRR attribute changed, then set memory attribute for previous attribute
-          //
-          if (CurrentAttributes != Attributes) {
-            SetGcdMemorySpaceAttributes (
-              MemorySpaceMap,
-              NumberOfDescriptors,
-              BaseAddress,
-              Length,
-              Attributes
-              );
-            BaseAddress = mFixedMtrrTable[Index].BaseAddress + mFixedMtrrTable[Index].Length * SubIndex;
-            Length      = 0;
-            Attributes  = CurrentAttributes;
-          }
+          BaseAddress = mFixedMtrrTable[Index].BaseAddress + mFixedMtrrTable[Index].Length * SubIndex;
+          Length      = 0;
+          Attributes  = CurrentAttributes;
         }
-
-        Length += mFixedMtrrTable[Index].Length;
       }
-    }
 
-    //
-    // Handle the last fixed MTRR region
-    //
-    SetGcdMemorySpaceAttributes (
-      MemorySpaceMap,
-      NumberOfDescriptors,
-      BaseAddress,
-      Length,
-      Attributes
-      );
-  //}
+      Length += mFixedMtrrTable[Index].Length;
+    }
+  }
+
+  //
+  // Handle the last fixed MTRR region
+  //
+  SetGcdMemorySpaceAttributes (
+    MemorySpaceMap,
+    NumberOfDescriptors,
+    BaseAddress,
+    Length,
+    Attributes
+    );
+  // }
   // MS_HYP_CHANGE END
 
   //
@@ -1003,9 +1008,9 @@ RefreshGcdMemoryAttributes (
   }
 
   // MS_HYP_CHANGE BEGIN
-  //if (IsPagingAndPageAddressExtensionsEnabled ()) {
+  // if (IsPagingAndPageAddressExtensionsEnabled ()) {
   //  RefreshGcdMemoryAttributesFromPaging ();
-  //}
+  // }
   // MS_HYP_CHANGE END
 
   mIsFlushingGCD = FALSE;
@@ -1019,8 +1024,8 @@ VOID
 InitInterruptDescriptorTable (
   VOID
   )
-{ 
-#ifndef LEGACY_DEBUGGER // MS_HYP_CHANGE
+{
+ #ifndef LEGACY_DEBUGGER // MS_HYP_CHANGE
   EFI_STATUS                Status;
   EFI_VECTOR_HANDOFF_INFO   *VectorInfoList;
   EFI_VECTOR_HANDOFF_INFO   *VectorInfo;
@@ -1055,15 +1060,15 @@ InitInterruptDescriptorTable (
   Status = InitializeCpuExceptionHandlers (VectorInfo);
   ASSERT_EFI_ERROR (Status);
 
-// MS_HYP_CHANGE BEGIN
-#else
+  // MS_HYP_CHANGE BEGIN
+ #else
 
-  BdInitInterruptDescriptorTable();
+  BdInitInterruptDescriptorTable ();
 
-#endif
+ #endif
 }
 
-#if defined(MDE_CPU_X64)
+#if defined (MDE_CPU_X64)
 
 /**
   Callback function for end of DXE.
@@ -1076,51 +1081,48 @@ InitInterruptDescriptorTable (
 VOID
 EFIAPI
 EndOfDxeCallback (
-  IN EFI_EVENT                Event,
-  IN VOID                     *Context
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
   )
 {
-
-  MP_WAKEUP_MAILBOX *ApMailbox;
-  UINT32 ProcessorCount;
-  UINT32 VpIndex;
+  MP_WAKEUP_MAILBOX      *ApMailbox;
+  UINT32                 ProcessorCount;
+  UINT32                 VpIndex;
   HV_INITIAL_VP_CONTEXT  VpContext;
-  EFI_STATUS  Status;
-  EFI_PHYSICAL_ADDRESS PageTableBase = 0;
-  TDX_CONTEXT *TdxApStartContext;
-  UINT32 ApWaitInMailboxFunctionSize = 0;
+  EFI_STATUS             Status;
+  EFI_PHYSICAL_ADDRESS   PageTableBase = 0;
+  TDX_CONTEXT            *TdxApStartContext;
+  UINT32                 ApWaitInMailboxFunctionSize = 0;
 
-  ApMailbox = (MP_WAKEUP_MAILBOX *) PcdGet64(PcdAcpiMadtMpMailBoxAddress);
-  ProcessorCount = PcdGet32(PcdProcessorCount);
+  ApMailbox      = (MP_WAKEUP_MAILBOX *)PcdGet64 (PcdAcpiMadtMpMailBoxAddress);
+  ProcessorCount = PcdGet32 (PcdProcessorCount);
 
-  ASSERT(ApMailbox != NULL);
+  ASSERT (ApMailbox != NULL);
   ASSERT (mIsolationType == UefiIsolationTypeTdx);
   ASSERT (ProcessorCount > 1);
 
-  ZeroMem(&VpContext, sizeof(HV_INITIAL_VP_CONTEXT));
+  ZeroMem (&VpContext, sizeof (HV_INITIAL_VP_CONTEXT));
   ApMailbox->HasVcpuEnteredMailboxWait = 0;
 
-  Status = gBS->LocateProtocol(&gEfiHvProtocolGuid, NULL, (VOID **)&mHv);
-  if (EFI_ERROR(Status))
-  {
-      DEBUG((EFI_D_ERROR, "%a: Failed to locate the protocol.\n", __func__));
-      FAIL_FAST_INITIALIZATION_FAILURE(Status);
+  Status = gBS->LocateProtocol (&gEfiHvProtocolGuid, NULL, (VOID **)&mHv);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((EFI_D_ERROR, "%a: Failed to locate the protocol.\n", __func__));
+    FAIL_FAST_INITIALIZATION_FAILURE (Status);
   }
 
   //
   // Setup the wake up code
   //
   ApWaitInMailboxFunctionSize = (UINT32)((UINT8 *)ApWaitInMailboxEnd - (UINT8 *)ApWaitInMailbox);
-  ASSERT(ApWaitInMailboxFunctionSize <= AP_WAIT_IN_MAILBOX_CODE_MAX_SIZE);
+  ASSERT (ApWaitInMailboxFunctionSize <= AP_WAIT_IN_MAILBOX_CODE_MAX_SIZE);
 
   //
   // Set up the pagetables, reset page and the execution environment.
   //
-  PageTableBase = InitializeMpPageTables((UINT64)ApMailbox);
-  if (PageTableBase == 0)
-  {
-      DEBUG((EFI_D_ERROR, "%a: Failed to initialize the page tables\n", __func__));
-      FAIL_FAST_INITIALIZATION_FAILURE(EFI_OUT_OF_RESOURCES);
+  PageTableBase = InitializeMpPageTables ((UINT64)ApMailbox);
+  if (PageTableBase == 0) {
+    DEBUG ((EFI_D_ERROR, "%a: Failed to initialize the page tables\n", __func__));
+    FAIL_FAST_INITIALIZATION_FAILURE (EFI_OUT_OF_RESOURCES);
   }
 
   CopyMem (
@@ -1129,62 +1131,60 @@ EndOfDxeCallback (
     ApWaitInMailboxFunctionSize
     );
 
-  TdxApStartContext = (TDX_CONTEXT *)((EFI_PHYSICAL_ADDRESS)(0xFFFFF000));
-  TdxApStartContext->gdtrLimit = 0;
-  TdxApStartContext->idtrLimit = 0;
+  TdxApStartContext               = (TDX_CONTEXT *)((EFI_PHYSICAL_ADDRESS)(0xFFFFF000));
+  TdxApStartContext->gdtrLimit    = 0;
+  TdxApStartContext->idtrLimit    = 0;
   TdxApStartContext->taskSelector = 0;
   TdxApStartContext->codeSelector = 0;
 
-  TdxApStartContext->cr3 = AsmReadCr3();
+  TdxApStartContext->cr3        = AsmReadCr3 ();
   TdxApStartContext->initialRip = (EFI_PHYSICAL_ADDRESS)ApMailbox->ApWaitInMailboxCode;
 
-  TdxApStartContext->r8 = (EFI_PHYSICAL_ADDRESS)ApMailbox;
+  TdxApStartContext->r8  = (EFI_PHYSICAL_ADDRESS)ApMailbox;
   TdxApStartContext->r10 = PageTableBase;
 
   //
   // Setup and start all the APs. VCPU0 is the BSP.
   //
-  for (VpIndex = 1; VpIndex < ProcessorCount; VpIndex++)
-  {
-
+  for (VpIndex = 1; VpIndex < ProcessorCount; VpIndex++) {
     //
     // Once startGate is setup, the Hypervisor could start the VP. All the context setup
     // should be completed before setting the startGate. After setting the startGate, the
     // context should not be modified until the AP has entered the mailbox wait.
     //
-    TdxApStartContext->r9 = VpIndex;
+    TdxApStartContext->r9        = VpIndex;
     TdxApStartContext->startGate = VpIndex;
-
 
     //
     // Wake up the processor so that it can start executing the AP wait loop.
     //
 
-    Status = mHv->StartApplicationProcessor(
+    Status = mHv->StartApplicationProcessor (
                     mHv,
                     VpIndex,
-                    &VpContext);
+                    &VpContext
+                    );
 
-    if (EFI_ERROR(Status))
-    {
-      DEBUG((EFI_D_ERROR, "%a: Failed to wakeup AP : %u\n", __func__, VpIndex));
-      FAIL_FAST_INITIALIZATION_FAILURE(Status);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((EFI_D_ERROR, "%a: Failed to wakeup AP : %u\n", __func__, VpIndex));
+      FAIL_FAST_INITIALIZATION_FAILURE (Status);
     }
 
     //
     // Wait for this AP to enter the wait loop before moving on to the next AP.
     //
 
-    DEBUG((EFI_D_INFO, "Waiting for AP(%u) to wait the mailbox. \n", VpIndex));
+    DEBUG ((EFI_D_INFO, "Waiting for AP(%u) to wait the mailbox. \n", VpIndex));
 
     while (ApMailbox->HasVcpuEnteredMailboxWait != 1) {
-      CpuPause();
+      CpuPause ();
     }
-    DEBUG((EFI_D_INFO, "AP(%u) is waiting in the mailbox\n", VpIndex));
+
+    DEBUG ((EFI_D_INFO, "AP(%u) is waiting in the mailbox\n", VpIndex));
     ApMailbox->HasVcpuEnteredMailboxWait = 0;
   }
 
-  gBS->CloseEvent(mEndOfDxeEvent);
+  gBS->CloseEvent (mEndOfDxeEvent);
 }
 
 #endif
@@ -1460,13 +1460,11 @@ InitializeCpu (
   // certain aspects of hardware initialization are not supported when no
   // paravisor is present to handle them.
   //
-  if (IsHardwareIsolatedNoParavisor())
-
-  {
-      mStrictIsolation = TRUE;
+  if (IsHardwareIsolatedNoParavisor ()) {
+    mStrictIsolation = TRUE;
   }
 
-  mIsolationType = GetIsolationType();
+  mIsolationType = GetIsolationType ();
   // MS_HYP_CHANGE END
 
   InitializePageTableLib ();
@@ -1487,15 +1485,15 @@ InitializeCpu (
   // Setup IDT pointer, IDT and interrupt entry points
   //
   InitInterruptDescriptorTable ();
-  
+
   // MS_HYP_CHANGE BEGIN
   //
   // Enable the local APIC for Virtual Wire Mode.
   //
-  if (!mStrictIsolation)
-  {
+  if (!mStrictIsolation) {
     ProgramVirtualWireMode ();
   }
+
   // MS_HYP_CHANGE END
 
   //
@@ -1542,38 +1540,36 @@ InitializeCpu (
                   );
 
   // MS_HYP_CHANGE BEGIN
-  if (EFI_ERROR(Status))
-  {
-    DEBUG((EFI_D_ERROR, "%a: Failed to create the idle events callback.\n", __func__));
+  if (EFI_ERROR (Status)) {
+    DEBUG ((EFI_D_ERROR, "%a: Failed to create the idle events callback.\n", __func__));
     goto Cleanup;
   }
 
-#if defined(MDE_CPU_X64)
+ #if defined (MDE_CPU_X64)
   //
   // Setup a callback for end of DXE if this is a TDX guest with no paravisor.
   //
-  if (mIsolationType == UefiIsolationTypeTdx && !IsParavisorPresent())
-  {
-    if (PcdGet32(PcdProcessorCount) > 1)
-    {
-      Status = gBS->CreateEventEx(
+  if ((mIsolationType == UefiIsolationTypeTdx) && !IsParavisorPresent ()) {
+    if (PcdGet32 (PcdProcessorCount) > 1) {
+      Status = gBS->CreateEventEx (
                       EVT_NOTIFY_SIGNAL,
                       TPL_CALLBACK,
                       EndOfDxeCallback,
                       NULL,
                       &gEfiEndOfDxeEventGroupGuid,
-                      &mEndOfDxeEvent);
-      if (EFI_ERROR(Status))
-      {
-          DEBUG((EFI_D_ERROR, "%a: Failed to create the end of DXE callback.\n", __func__));
-          goto Cleanup;
+                      &mEndOfDxeEvent
+                      );
+      if (EFI_ERROR (Status)) {
+        DEBUG ((EFI_D_ERROR, "%a: Failed to create the end of DXE callback.\n", __func__));
+        goto Cleanup;
       }
     }
   }
-#endif
+
+ #endif
 
   // MU_CHANGE END
-  
+
   // MS_HYP_CHANGE BEGIN
   // InitializeMpSupport ();
 Cleanup:

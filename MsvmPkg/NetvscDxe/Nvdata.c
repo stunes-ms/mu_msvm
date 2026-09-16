@@ -37,7 +37,6 @@ PxeNvDataRead (
   return EFI_UNSUPPORTED;
 }
 
-
 /**
   Performs read and write operations on the NVRAM device attached to a network
   interface.

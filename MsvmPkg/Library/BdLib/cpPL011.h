@@ -14,11 +14,7 @@ Abstract:
 
 #pragma once
 
-typedef struct _CP_PORT
-{
-    CP_PORT_ADDRESS Address;
-    CP_BAUD_RATE    BaudRate;
+typedef struct _CP_PORT {
+  CP_PORT_ADDRESS    Address;
+  CP_BAUD_RATE       BaudRate;
 } CP_PORT, *PCP_PORT;
-
-
-

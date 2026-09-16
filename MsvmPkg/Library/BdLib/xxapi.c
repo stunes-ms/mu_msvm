@@ -28,8 +28,9 @@ Revision History:
 
 VOID
 BdGetVersion (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m
+  )
+
 /*++
 
 Routine Description:
@@ -49,80 +50,81 @@ Return Value:
 
 --*/
 {
-    STRING messageHeader;
+  STRING  messageHeader;
 
-    messageHeader.Length = sizeof(*m);
-    messageHeader.Buffer = (PCHAR)m;
-    ZeroMem(&m->u.GetVersion64, sizeof(m->u.GetVersion64));
+  messageHeader.Length = sizeof (*m);
+  messageHeader.Buffer = (PCHAR)m;
+  ZeroMem (&m->u.GetVersion64, sizeof (m->u.GetVersion64));
 
-    //
-    // the current build number
-    //
-    // - 4 - tells the debugger this is a "special" OS - the boot loader.
-    // The boot loader has a lot of special cases associated with it, like
-    // the lack of the DebuggerDataBlock, lack of ntoskrnl, etc ...
-    //
+  //
+  // the current build number
+  //
+  // - 4 - tells the debugger this is a "special" OS - the boot loader.
+  // The boot loader has a lot of special cases associated with it, like
+  // the lack of the DebuggerDataBlock, lack of ntoskrnl, etc ...
+  //
 
-    m->u.GetVersion64.MinorVersion = (INT16)NtBuildNumber;
-    m->u.GetVersion64.MajorVersion = 0x400 |
-                                     (INT16)((NtBuildNumber >> 28) & 0xFFFFFFF);
+  m->u.GetVersion64.MinorVersion = (INT16)NtBuildNumber;
+  m->u.GetVersion64.MajorVersion = 0x400 |
+                                   (INT16)((NtBuildNumber >> 28) & 0xFFFFFFF);
 
-    //
-    // Kd protocol version number.
-    //
+  //
+  // Kd protocol version number.
+  //
 
-    m->u.GetVersion64.ProtocolVersion = DBGKD_64BIT_PROTOCOL_VERSION2;
-    m->u.GetVersion64.KdSecondaryVersion = CURRENT_KD_SECONDARY_VERSION;
-    m->u.GetVersion64.Flags = DBGKD_VERS_FLAG_PTR64;
+  m->u.GetVersion64.ProtocolVersion    = DBGKD_64BIT_PROTOCOL_VERSION2;
+  m->u.GetVersion64.KdSecondaryVersion = CURRENT_KD_SECONDARY_VERSION;
+  m->u.GetVersion64.Flags              = DBGKD_VERS_FLAG_PTR64;
 
-#if defined(_AMD64_)
+ #if defined (_AMD64_)
 
-    m->u.GetVersion64.MachineType = IMAGE_FILE_MACHINE_AMD64;
+  m->u.GetVersion64.MachineType = IMAGE_FILE_MACHINE_AMD64;
 
-#elif defined(_ARM64_)
+ #elif defined (_ARM64_)
 
-    m->u.GetVersion64.MachineType = IMAGE_FILE_MACHINE_ARM64;
+  m->u.GetVersion64.MachineType = IMAGE_FILE_MACHINE_ARM64;
 
-#else
+ #else
 
-#error( "unknown target machine" );
+  #error ( "unknown target machine" );
 
-#endif
+ #endif
 
-    m->u.GetVersion64.MaxPacketType = (PACKET_TYPE_KD_FILE_IO + 1) & 0xFF;
-    m->u.GetVersion64.MaxStateChange = (DbgKdLoadSymbolsStateChange + 1) & 0xFF;
-    m->u.GetVersion64.MaxManipulate = (DbgKdSetBusDataApi + 1) & 0xFF;
+  m->u.GetVersion64.MaxPacketType  = (PACKET_TYPE_KD_FILE_IO + 1) & 0xFF;
+  m->u.GetVersion64.MaxStateChange = (DbgKdLoadSymbolsStateChange + 1) & 0xFF;
+  m->u.GetVersion64.MaxManipulate  = (DbgKdSetBusDataApi + 1) & 0xFF;
 
-    //
-    // Set the address of a "module list" containing the current module.
-    // Use the current module base as the "kernel base" so that the debugger
-    // does not complain about the lack of a kernel.
-    //
+  //
+  // Set the address of a "module list" containing the current module.
+  // Use the current module base as the "kernel base" so that the debugger
+  // does not complain about the lack of a kernel.
+  //
 
-    m->u.GetVersion64.PsLoadedModuleList = (UINT64)(UINT_PTR)&BdModuleList;
-    m->u.GetVersion64.KernBase = (UINT64)(UINT_PTR)BdModuleDataTableEntry->DllBase;
+  m->u.GetVersion64.PsLoadedModuleList = (UINT64)(UINT_PTR)&BdModuleList;
+  m->u.GetVersion64.KernBase           = (UINT64)(UINT_PTR)BdModuleDataTableEntry->DllBase;
 
-    //m->u.GetVersion64.ThCallbackStack = 0;
-    //m->u.GetVersion64.KiCallUserMode = 0;
-    //m->u.GetVersion64.KeUserCallbackDispatcher = 0;
-    //m->u.GetVersion64.NextCallback = 0;
+  // m->u.GetVersion64.ThCallbackStack = 0;
+  // m->u.GetVersion64.KiCallUserMode = 0;
+  // m->u.GetVersion64.KeUserCallbackDispatcher = 0;
+  // m->u.GetVersion64.NextCallback = 0;
 
-    m->u.GetVersion64.DebuggerDataList = (UINTN)&BdDebuggerDataListHead;
+  m->u.GetVersion64.DebuggerDataList = (UINTN)&BdDebuggerDataListHead;
 
-    //
-    // the usual stuff
-    //
+  //
+  // the usual stuff
+  //
 
-    m->ReturnStatus = STATUS_SUCCESS;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE, &messageHeader, NULL);
+  m->ReturnStatus = STATUS_SUCCESS;
+  BdSendPacket (PACKET_TYPE_KD_STATE_MANIPULATE, &messageHeader, NULL);
 }
 
 VOID
 BdGetContext (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData,
-    __in PCONTEXT Context
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData,
+  __in PCONTEXT                   Context
+  )
+
 /*++
 
 Routine Description:
@@ -145,34 +147,37 @@ Return Value:
 
 --*/
 {
-    STRING messageHeader;
+  STRING  messageHeader;
 
-    m->ReturnStatus = STATUS_SUCCESS;
+  m->ReturnStatus = STATUS_SUCCESS;
 
-    ASSERT(AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
-    __analysis_assume(AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
+  ASSERT (AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
+  __analysis_assume (AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
 
-    AdditionalData->Length = sizeof(CONTEXT);
-    BdCopyMemory(AdditionalData->Buffer, (PCHAR)Context, sizeof(CONTEXT));
-    BdpContextSent = TRUE;
+  AdditionalData->Length = sizeof (CONTEXT);
+  BdCopyMemory (AdditionalData->Buffer, (PCHAR)Context, sizeof (CONTEXT));
+  BdpContextSent = TRUE;
 
-    //
-    // Send reply packet.
-    //
+  //
+  // Send reply packet.
+  //
 
-    messageHeader.Length = sizeof(*m);
-    messageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    AdditionalData);
+  messageHeader.Length = sizeof (*m);
+  messageHeader.Buffer = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    AdditionalData
+    );
 }
 
 VOID
 BdGetContextEx (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData,
-    __in PCONTEXT Context
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData,
+  __in PCONTEXT                   Context
+  )
+
 /*++
 
 Routine Description:
@@ -196,83 +201,86 @@ Return Value:
 
 --*/
 {
-    ULONG ByteCount;
-    ULONG ContextLength;
-    STRING MessageHeader;
-    ULONG Offset;
+  ULONG   ByteCount;
+  ULONG   ContextLength;
+  STRING  MessageHeader;
+  ULONG   Offset;
 
-    ASSERT(AdditionalData->Length == 0);
-    MessageHeader.Length = sizeof(*m);
-    MessageHeader.Buffer = (PCHAR)m;
-    Offset = m->u.GetContextEx.Offset;
-    ByteCount = m->u.GetContextEx.ByteCount;
+  ASSERT (AdditionalData->Length == 0);
+  MessageHeader.Length = sizeof (*m);
+  MessageHeader.Buffer = (PCHAR)m;
+  Offset               = m->u.GetContextEx.Offset;
+  ByteCount            = m->u.GetContextEx.ByteCount;
 
-    ContextLength = sizeof(CONTEXT);
+  ContextLength = sizeof (CONTEXT);
 
-    //
-    // Return just the portion that was requested.
-    //
+  //
+  // Return just the portion that was requested.
+  //
 
-    m->u.GetContextEx.BytesCopied = 0;
+  m->u.GetContextEx.BytesCopied = 0;
 
-    //
-    // Calculate how much can be copied.
-    //
+  //
+  // Calculate how much can be copied.
+  //
 
-    if (Offset >= ContextLength) {
-        Offset = ContextLength;
-    }
+  if (Offset >= ContextLength) {
+    Offset = ContextLength;
+  }
 
-    if (ByteCount > (ContextLength - Offset)) {
-        ByteCount = (ContextLength - Offset);
-    }
+  if (ByteCount > (ContextLength - Offset)) {
+    ByteCount = (ContextLength - Offset);
+  }
 
-    //
-    // Move the requested portion of the context to the buffer.
-    //
+  //
+  // Move the requested portion of the context to the buffer.
+  //
 
-    BdCopyMemory(AdditionalData->Buffer, (PCHAR)Context + Offset, ByteCount);
+  BdCopyMemory (AdditionalData->Buffer, (PCHAR)Context + Offset, ByteCount);
 
-    //
-    // Return the length of the context and how much was copied and its
-    // location.
-    //
+  //
+  // Return the length of the context and how much was copied and its
+  // location.
+  //
 
-    m->u.GetContextEx.Offset = Offset;
-    m->u.GetContextEx.ByteCount = ContextLength;
-    m->u.GetContextEx.BytesCopied = ByteCount;
+  m->u.GetContextEx.Offset      = Offset;
+  m->u.GetContextEx.ByteCount   = ContextLength;
+  m->u.GetContextEx.BytesCopied = ByteCount;
 
-    //
-    // Track when a complete context has been sent.  Specifically exclude
-    // cases when the Offset was equal to or larger than the Context and
-    // nothing was copied.
-    //
+  //
+  // Track when a complete context has been sent.  Specifically exclude
+  // cases when the Offset was equal to or larger than the Context and
+  // nothing was copied.
+  //
 
-    if ((Offset < ContextLength) && ((Offset + ByteCount) == ContextLength)) {
-        BdpContextSent = TRUE;
-    }
+  if ((Offset < ContextLength) && ((Offset + ByteCount) == ContextLength)) {
+    BdpContextSent = TRUE;
+  }
 
-    //
-    // Set the length of the returned buffer.
-    //
+  //
+  // Set the length of the returned buffer.
+  //
 
-    AdditionalData->Length = (USHORT)ByteCount;
+  AdditionalData->Length = (USHORT)ByteCount;
 
-    //
-    // Send the response.
-    //
+  //
+  // Send the response.
+  //
 
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                 &MessageHeader,
-                 AdditionalData);
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &MessageHeader,
+    AdditionalData
+    );
 }
 
 VOID
 BdSetContext (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData,
-    __out PCONTEXT Context
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData,
+  __out PCONTEXT                  Context
+  )
+
 /*++
 
 Routine Description:
@@ -295,34 +303,36 @@ Return Value:
 
 --*/
 {
-    STRING messageHeader;
+  STRING  messageHeader;
 
-    messageHeader.Length = sizeof(*m);
-    messageHeader.Buffer = (PCHAR)m;
-    if (BdpContextSent == FALSE) {
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-        goto BdSetContextEnd;
-    }
+  messageHeader.Length = sizeof (*m);
+  messageHeader.Buffer = (PCHAR)m;
+  if (BdpContextSent == FALSE) {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+    goto BdSetContextEnd;
+  }
 
-    m->ReturnStatus = STATUS_SUCCESS;
-    BdCopyMemory((PCHAR)Context, AdditionalData->Buffer, sizeof(CONTEXT));
+  m->ReturnStatus = STATUS_SUCCESS;
+  BdCopyMemory ((PCHAR)Context, AdditionalData->Buffer, sizeof (CONTEXT));
 
-    //
-    // Send reply packet.
-    //
+  //
+  // Send reply packet.
+  //
 
 BdSetContextEnd:
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    NULL);
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    NULL
+    );
 }
 
 VOID
 BdSetContextEx (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData,
-    __out PCONTEXT Context
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData,
+  __out PCONTEXT                  Context
+  )
 
 /*++
 
@@ -347,69 +357,76 @@ Return Value:
 
 --*/
 {
-    ULONG ByteCount;
-    ULONG ContextLength;
-    STRING MessageHeader;
-    ULONG Offset;
-    static UCHAR DECLSPEC_ALIGN(8) CachedData[BD_MESSAGE_BUFFER_SIZE];
+  ULONG   ByteCount;
+  ULONG   ContextLength;
+  STRING  MessageHeader;
+  ULONG   Offset;
+  static UCHAR
+  DECLSPEC_ALIGN (
+    8
+    ) CachedData[BD_MESSAGE_BUFFER_SIZE];
 
-    MessageHeader.Length = sizeof(*m);
-    MessageHeader.Buffer = (PCHAR)m;
-    Offset = m->u.SetContextEx.Offset;
-    ByteCount = m->u.SetContextEx.ByteCount;
-    ContextLength = m->u.SetContextEx.BytesCopied;
+  MessageHeader.Length = sizeof (*m);
+  MessageHeader.Buffer = (PCHAR)m;
+  Offset               = m->u.SetContextEx.Offset;
+  ByteCount            = m->u.SetContextEx.ByteCount;
+  ContextLength        = m->u.SetContextEx.BytesCopied;
 
-    ASSERT(ContextLength >= sizeof(CONTEXT));
+  ASSERT (ContextLength >= sizeof (CONTEXT));
 
-    if (BdpContextSent == FALSE) {
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-        goto BdSetContextExEnd;
-    }
+  if (BdpContextSent == FALSE) {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+    goto BdSetContextExEnd;
+  }
 
-    if ((ContextLength > BD_MESSAGE_BUFFER_SIZE) ||
-        (Offset >= ContextLength) || (ByteCount == 0) ||
-        (((ULONG64)Offset + ByteCount) > ContextLength)) {
+  if ((ContextLength > BD_MESSAGE_BUFFER_SIZE) ||
+      (Offset >= ContextLength) || (ByteCount == 0) ||
+      (((ULONG64)Offset + ByteCount) > ContextLength))
+  {
+    m->ReturnStatus = STATUS_INVALID_PARAMETER;
+    goto BdSetContextExEnd;
+  }
 
-        m->ReturnStatus = STATUS_INVALID_PARAMETER;
-        goto BdSetContextExEnd;
-    }
+  //
+  // Move the supplied portion of the Context to its location in CachedData.
+  //
 
+  BdCopyMemory (
+    (PCHAR)&CachedData[Offset],
+    AdditionalData->Buffer,
+    ByteCount
+    );
+
+  //
+  // If the complete Context has been captured into CachedData, then set the
+  // Context into the processor.
+  //
+
+  if (((ULONG64)Offset + ByteCount) == ContextLength) {
     //
-    // Move the supplied portion of the Context to its location in CachedData.
+    // Copy context.
     //
 
-    BdCopyMemory((PCHAR)&CachedData[Offset],
-                 AdditionalData->Buffer,
-                 ByteCount);
+    BdCopyMemory ((PCHAR)Context, (PCHAR)CachedData, sizeof (CONTEXT));
+  }
 
-    //
-    // If the complete Context has been captured into CachedData, then set the
-    // Context into the processor.
-    //
-
-    if (((ULONG64)Offset + ByteCount) == ContextLength) {
-
-        //
-        // Copy context.
-        //
-
-        BdCopyMemory((PCHAR)Context, (PCHAR)CachedData, sizeof(CONTEXT));
-    }
-
-    m->ReturnStatus = STATUS_SUCCESS;
-    m->u.SetContextEx.BytesCopied = ByteCount;
+  m->ReturnStatus               = STATUS_SUCCESS;
+  m->u.SetContextEx.BytesCopied = ByteCount;
 
 BdSetContextExEnd:
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                 &MessageHeader,
-                 NULL);
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &MessageHeader,
+    NULL
+    );
 }
 
 VOID
 BdReadVirtualMemory (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData
+  )
+
 /*++
 
 Routine Description:
@@ -430,56 +447,62 @@ Return Value:
 
 --*/
 {
-    UINT32 length;
-    STRING messageHeader;
+  UINT32  length;
+  STRING  messageHeader;
 
-    ASSERT(AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
-    __analysis_assume(AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
+  ASSERT (AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
+  __analysis_assume (AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
 
-    //
-    // Trim the transfer count to fit in a single message.
-    //
+  //
+  // Trim the transfer count to fit in a single message.
+  //
 
-    length = MIN(m->u.ReadMemory.TransferCount,
-                 PACKET_MAX_SIZE - sizeof(DBGKD_MANIPULATE_STATE64));
+  length = MIN (
+             m->u.ReadMemory.TransferCount,
+             PACKET_MAX_SIZE - sizeof (DBGKD_MANIPULATE_STATE64)
+             );
 
-    //
-    // Move the data to the destination buffer.
-    //
+  //
+  // Move the data to the destination buffer.
+  //
 
-    AdditionalData->Length = (UINT16)BdMoveMemory(
-        (PCHAR)AdditionalData->Buffer,
-        (PCHAR)(UINT_PTR)m->u.ReadMemory.TargetBaseAddress,
-        length);
+  AdditionalData->Length = (UINT16)BdMoveMemory (
+                                     (PCHAR)AdditionalData->Buffer,
+                                     (PCHAR)(UINT_PTR)m->u.ReadMemory.TargetBaseAddress,
+                                     length
+                                     );
 
-    //
-    // If all the data is read, then return a success status. Otherwise,
-    // return an unsuccessful status.
-    //
+  //
+  // If all the data is read, then return a success status. Otherwise,
+  // return an unsuccessful status.
+  //
 
-    m->ReturnStatus = STATUS_SUCCESS;
-    if (length != AdditionalData->Length) {
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-    }
+  m->ReturnStatus = STATUS_SUCCESS;
+  if (length != AdditionalData->Length) {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+  }
 
-    //
-    // Set the actual number of bytes read, initialize the message header,
-    // and send the reply packet to the host debugger.
-    //
+  //
+  // Set the actual number of bytes read, initialize the message header,
+  // and send the reply packet to the host debugger.
+  //
 
-    m->u.ReadMemory.ActualBytesRead = AdditionalData->Length;
-    messageHeader.Length = sizeof(DBGKD_MANIPULATE_STATE64);
-    messageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    AdditionalData);
+  m->u.ReadMemory.ActualBytesRead = AdditionalData->Length;
+  messageHeader.Length            = sizeof (DBGKD_MANIPULATE_STATE64);
+  messageHeader.Buffer            = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    AdditionalData
+    );
 }
 
 VOID
 BdWriteVirtualMemory (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  )
+
 /*++
 
 Routine Description:
@@ -500,44 +523,49 @@ Return Value:
 
 --*/
 {
-    UINT32 length;
-    STRING messageHeader;
+  UINT32  length;
+  STRING  messageHeader;
 
-    //
-    // Move the data to the destination buffer.
-    //
+  //
+  // Move the data to the destination buffer.
+  //
 
-    length = (UINT32)BdMoveMemory((PCHAR)(UINT_PTR)m->u.WriteMemory.TargetBaseAddress,
-                             (PCHAR)AdditionalData->Buffer,
-                             AdditionalData->Length);
+  length = (UINT32)BdMoveMemory (
+                     (PCHAR)(UINT_PTR)m->u.WriteMemory.TargetBaseAddress,
+                     (PCHAR)AdditionalData->Buffer,
+                     AdditionalData->Length
+                     );
 
-    //
-    // If all the data is written, then return a success status. Otherwise,
-    // return an unsuccessful status.
-    //
+  //
+  // If all the data is written, then return a success status. Otherwise,
+  // return an unsuccessful status.
+  //
 
-    m->ReturnStatus = STATUS_SUCCESS;
-    if (length != AdditionalData->Length) {
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-    }
+  m->ReturnStatus = STATUS_SUCCESS;
+  if (length != AdditionalData->Length) {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+  }
 
-    //
-    // Set the actual number of bytes written, initialize the message header,
-    // and send the reply packet to the host debugger.
-    //
+  //
+  // Set the actual number of bytes written, initialize the message header,
+  // and send the reply packet to the host debugger.
+  //
 
-    m->u.WriteMemory.ActualBytesWritten = length;
-    messageHeader.Length = sizeof(DBGKD_MANIPULATE_STATE64);
-    messageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    NULL);
+  m->u.WriteMemory.ActualBytesWritten = length;
+  messageHeader.Length                = sizeof (DBGKD_MANIPULATE_STATE64);
+  messageHeader.Buffer                = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    NULL
+    );
 }
 
 VOID
 BdWriteBreakpoint (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m
+  )
+
 /*++
 
 Routine Description:
@@ -556,32 +584,34 @@ Return Value:
 
 --*/
 {
-    PDBGKD_WRITE_BREAKPOINT64 a = &m->u.WriteBreakPoint;
-    STRING messageHeader;
+  PDBGKD_WRITE_BREAKPOINT64  a = &m->u.WriteBreakPoint;
+  STRING                     messageHeader;
 
-    a->BreakPointHandle = BdAddBreakpoint(a->BreakPointAddress);
-    if (a->BreakPointHandle != 0) {
-        m->ReturnStatus = STATUS_SUCCESS;
+  a->BreakPointHandle = BdAddBreakpoint (a->BreakPointAddress);
+  if (a->BreakPointHandle != 0) {
+    m->ReturnStatus = STATUS_SUCCESS;
+  } else {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+  }
 
-    } else {
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-    }
+  //
+  // Send reply packet.
+  //
 
-    //
-    // Send reply packet.
-    //
-
-    messageHeader.Length = sizeof(*m);
-    messageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    NULL);
+  messageHeader.Length = sizeof (*m);
+  messageHeader.Buffer = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    NULL
+    );
 }
 
 VOID
 BdRestoreBreakpoint (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m
+  )
+
 /*++
 
 Routine Description:
@@ -600,32 +630,34 @@ Return Value:
 
 --*/
 {
-    PDBGKD_RESTORE_BREAKPOINT a = &m->u.RestoreBreakPoint;
-    STRING messageHeader;
+  PDBGKD_RESTORE_BREAKPOINT  a = &m->u.RestoreBreakPoint;
+  STRING                     messageHeader;
 
-    if (BdDeleteBreakpoint(a->BreakPointHandle)) {
-        m->ReturnStatus = STATUS_SUCCESS;
+  if (BdDeleteBreakpoint (a->BreakPointHandle)) {
+    m->ReturnStatus = STATUS_SUCCESS;
+  } else {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+  }
 
-    } else {
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-    }
+  //
+  // Send reply packet.
+  //
 
-    //
-    // Send reply packet.
-    //
-
-    messageHeader.Length = sizeof(*m);
-    messageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    NULL);
+  messageHeader.Length = sizeof (*m);
+  messageHeader.Buffer = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    NULL
+    );
 }
 
 VOID
 BdReadPhysicalMemory (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData
+  )
+
 /*++
 
 Routine Description:
@@ -646,76 +678,77 @@ Return Value:
 
 --*/
 {
-    PDBGKD_READ_MEMORY64 a = &m->u.ReadMemory;
-    UINT16 bytesLeft;
-    PCHAR destination;
-    UINT32 length;
-    STRING messageHeader;
-    PHYSICAL_ADDRESS source;
-    PVOID virtualAddress;
+  PDBGKD_READ_MEMORY64  a = &m->u.ReadMemory;
+  UINT16                bytesLeft;
+  PCHAR                 destination;
+  UINT32                length;
+  STRING                messageHeader;
+  PHYSICAL_ADDRESS      source;
+  PVOID                 virtualAddress;
 
-    ASSERT(AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
-    __analysis_assume(AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
+  ASSERT (AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
+  __analysis_assume (AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
 
-    //
-    // Trim transfer count to fit in a single message.
-    //
+  //
+  // Trim transfer count to fit in a single message.
+  //
 
-    length = MIN(a->TransferCount,
-                 PACKET_MAX_SIZE - sizeof(DBGKD_MANIPULATE_STATE64));
+  length = MIN (
+             a->TransferCount,
+             PACKET_MAX_SIZE - sizeof (DBGKD_MANIPULATE_STATE64)
+             );
 
-    //
-    // Since the BdTranslatePhysicalAddress only maps in one physical
-    // page at a time, we need to break the memory move up into smaller
-    // moves which don't cross page boundaries.  There are two cases we
-    // need to deal with.  The area to be moved may start and end on the
-    // same page, or it may start and end on different pages (with an
-    // arbitrary number of pages in between)
-    //
+  //
+  // Since the BdTranslatePhysicalAddress only maps in one physical
+  // page at a time, we need to break the memory move up into smaller
+  // moves which don't cross page boundaries.  There are two cases we
+  // need to deal with.  The area to be moved may start and end on the
+  // same page, or it may start and end on different pages (with an
+  // arbitrary number of pages in between)
+  //
 
-    source = (UINT_PTR)a->TargetBaseAddress;
-    destination = AdditionalData->Buffer;
-    bytesLeft = (UINT16)length;
+  source      = (UINT_PTR)a->TargetBaseAddress;
+  destination = AdditionalData->Buffer;
+  bytesLeft   = (UINT16)length;
 
-    virtualAddress = BdTranslatePhysicalAddress(source);
-    if (virtualAddress == NULL)
-    {
-        AdditionalData->Length = 0;
-    }
-    else
-    {
-        AdditionalData->Length = (UINT16)BdMoveMemory(destination,
-                                                         virtualAddress,
-                                                         bytesLeft);
-    }
+  virtualAddress = BdTranslatePhysicalAddress (source);
+  if (virtualAddress == NULL) {
+    AdditionalData->Length = 0;
+  } else {
+    AdditionalData->Length = (UINT16)BdMoveMemory (
+                                       destination,
+                                       virtualAddress,
+                                       bytesLeft
+                                       );
+  }
 
-    if (length == AdditionalData->Length)
-    {
-        m->ReturnStatus = STATUS_SUCCESS;
-    }
-    else
-    {
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-    }
+  if (length == AdditionalData->Length) {
+    m->ReturnStatus = STATUS_SUCCESS;
+  } else {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+  }
 
-    a->ActualBytesRead = AdditionalData->Length;
+  a->ActualBytesRead = AdditionalData->Length;
 
-    //
-    // Send reply packet.
-    //
+  //
+  // Send reply packet.
+  //
 
-    messageHeader.Length = sizeof(*m);
-    messageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    AdditionalData);
+  messageHeader.Length = sizeof (*m);
+  messageHeader.Buffer = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    AdditionalData
+    );
 }
 
 VOID
 BdWritePhysicalMemory (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  )
+
 /*++
 
 Routine Description:
@@ -736,53 +769,52 @@ Return Value:
 
 --*/
 {
-    PDBGKD_WRITE_MEMORY64 a = &m->u.WriteMemory;
-    UINT16 bytesLeft;
-    PHYSICAL_ADDRESS destination;
-    UINT32 Length;
-    STRING messageHeader;
-    PCHAR source;
-    PVOID virtualAddress;
+  PDBGKD_WRITE_MEMORY64  a = &m->u.WriteMemory;
+  UINT16                 bytesLeft;
+  PHYSICAL_ADDRESS       destination;
+  UINT32                 Length;
+  STRING                 messageHeader;
+  PCHAR                  source;
+  PVOID                  virtualAddress;
 
-    messageHeader.Length = sizeof(*m);
-    messageHeader.Buffer = (PCHAR)m;
+  messageHeader.Length = sizeof (*m);
+  messageHeader.Buffer = (PCHAR)m;
 
-    destination = (UINT_PTR)a->TargetBaseAddress;
-    source = AdditionalData->Buffer;
-    bytesLeft = (UINT16) a->TransferCount;
-    virtualAddress = BdTranslatePhysicalAddress(destination);
+  destination    = (UINT_PTR)a->TargetBaseAddress;
+  source         = AdditionalData->Buffer;
+  bytesLeft      = (UINT16)a->TransferCount;
+  virtualAddress = BdTranslatePhysicalAddress (destination);
 
-    if (virtualAddress == NULL)
-    {
-        Length = 0;
-    }
-    else
-    {
-        Length = (UINT16)BdMoveMemory(virtualAddress,
-                                         source,
-                                         bytesLeft);
-    }
+  if (virtualAddress == NULL) {
+    Length = 0;
+  } else {
+    Length = (UINT16)BdMoveMemory (
+                       virtualAddress,
+                       source,
+                       bytesLeft
+                       );
+  }
 
-    if (Length == AdditionalData->Length)
-    {
-        m->ReturnStatus = STATUS_SUCCESS;
-    }
-    else
-    {
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-    }
+  if (Length == AdditionalData->Length) {
+    m->ReturnStatus = STATUS_SUCCESS;
+  } else {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+  }
 
-    a->ActualBytesWritten = Length;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    NULL);
+  a->ActualBytesWritten = Length;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    NULL
+    );
 }
 
 NTSTATUS
 BdWriteBreakPointEx (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  )
+
 /*++
 
 Routine Description:
@@ -812,110 +844,112 @@ Return Value:
 
 --*/
 {
-    PDBGKD_BREAKPOINTEX a = &m->u.BreakPointEx;
-    PDBGKD_WRITE_BREAKPOINT64 b;
-    UINT32 i;
-    STRING messageHeader;
-    DBGKD_WRITE_BREAKPOINT64 bpBuf[BREAKPOINT_TABLE_SIZE];
-    UINT32 breakPointCount;
+  PDBGKD_BREAKPOINTEX        a = &m->u.BreakPointEx;
+  PDBGKD_WRITE_BREAKPOINT64  b;
+  UINT32                     i;
+  STRING                     messageHeader;
+  DBGKD_WRITE_BREAKPOINT64   bpBuf[BREAKPOINT_TABLE_SIZE];
+  UINT32                     breakPointCount;
 
-    messageHeader.Length = sizeof(*m);
-    messageHeader.Buffer = (PCHAR)m;
+  messageHeader.Length = sizeof (*m);
+  messageHeader.Buffer = (PCHAR)m;
 
-    //
-    // verify that the packet size is correct
-    //
+  //
+  // verify that the packet size is correct
+  //
 
-    if (AdditionalData->Length !=
-                         a->BreakPointCount * sizeof(DBGKD_WRITE_BREAKPOINT64))
-    {
+  if (AdditionalData->Length !=
+      a->BreakPointCount * sizeof (DBGKD_WRITE_BREAKPOINT64))
+  {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+    BdSendPacket (
+      PACKET_TYPE_KD_STATE_MANIPULATE,
+      &messageHeader,
+      AdditionalData
+      );
+    return m->ReturnStatus;
+  }
+
+  breakPointCount = a->BreakPointCount;
+  if (breakPointCount > BREAKPOINT_TABLE_SIZE) {
+    breakPointCount = BREAKPOINT_TABLE_SIZE;
+  }
+
+  i = (UINT32)BdMoveMemory (
+                (PCHAR)bpBuf,
+                AdditionalData->Buffer,
+                breakPointCount * sizeof (DBGKD_WRITE_BREAKPOINT64)
+                );
+
+  _Analysis_assume_ (breakPointCount * sizeof (DBGKD_WRITE_BREAKPOINT64) == i);
+
+  //
+  // assume success
+  //
+
+  m->ReturnStatus = STATUS_SUCCESS;
+
+  //
+  // loop thru the breakpoint handles passed in from the debugger and
+  // clear any breakpoint that has a non-zero handle
+  //
+
+  b = bpBuf;
+  for (i = 0; i < breakPointCount; i += 1, b += 1) {
+    if (b->BreakPointHandle) {
+      if (!BdDeleteBreakpoint (b->BreakPointHandle)) {
         m->ReturnStatus = STATUS_UNSUCCESSFUL;
-        BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                        &messageHeader,
-                        AdditionalData);
-        return m->ReturnStatus;
+      }
+
+      b->BreakPointHandle = 0;
     }
+  }
 
-    breakPointCount = a->BreakPointCount;
-    if (breakPointCount > BREAKPOINT_TABLE_SIZE)
-    {
-        breakPointCount = BREAKPOINT_TABLE_SIZE;
+  //
+  // loop thru the breakpoint addesses passed in from the debugger and
+  // add any new breakpoints that have a non-zero address
+  //
+
+  b = bpBuf;
+  for (i = 0; i < breakPointCount; i += 1, b += 1) {
+    if (b->BreakPointAddress) {
+      b->BreakPointHandle = BdAddBreakpoint (b->BreakPointAddress);
+      if (!b->BreakPointHandle) {
+        m->ReturnStatus = STATUS_UNSUCCESSFUL;
+      }
     }
+  }
 
-    i = (UINT32)BdMoveMemory((PCHAR)bpBuf,
-                         AdditionalData->Buffer,
-                         breakPointCount * sizeof(DBGKD_WRITE_BREAKPOINT64));
+  //
+  // send back our response
+  //
 
-    _Analysis_assume_ (breakPointCount * sizeof(DBGKD_WRITE_BREAKPOINT64) == i);
+  BdMoveMemory (
+    AdditionalData->Buffer,
+    (PCHAR)bpBuf,
+    breakPointCount * sizeof (DBGKD_WRITE_BREAKPOINT64)
+    );
 
-    //
-    // assume success
-    //
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    AdditionalData
+    );
 
-    m->ReturnStatus = STATUS_SUCCESS;
+  //
+  // return the caller's continue status value.  if this is a non-zero
+  // value the system is continued using this value as the continuestatus.
+  //
 
-    //
-    // loop thru the breakpoint handles passed in from the debugger and
-    // clear any breakpoint that has a non-zero handle
-    //
-
-    b = bpBuf;
-    for (i = 0; i < breakPointCount; i += 1, b += 1)
-    {
-        if (b->BreakPointHandle)
-        {
-            if (!BdDeleteBreakpoint(b->BreakPointHandle))
-            {
-                m->ReturnStatus = STATUS_UNSUCCESSFUL;
-            }
-
-            b->BreakPointHandle = 0;
-        }
-    }
-
-    //
-    // loop thru the breakpoint addesses passed in from the debugger and
-    // add any new breakpoints that have a non-zero address
-    //
-
-    b = bpBuf;
-    for (i = 0; i < breakPointCount; i += 1, b += 1)
-    {
-        if (b->BreakPointAddress)
-        {
-            b->BreakPointHandle = BdAddBreakpoint( b->BreakPointAddress);
-            if (!b->BreakPointHandle)
-            {
-                m->ReturnStatus = STATUS_UNSUCCESSFUL;
-            }
-        }
-    }
-
-    //
-    // send back our response
-    //
-
-    BdMoveMemory(AdditionalData->Buffer,
-                    (PCHAR)bpBuf,
-                    breakPointCount * sizeof(DBGKD_WRITE_BREAKPOINT64));
-
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    AdditionalData);
-
-    //
-    // return the caller's continue status value.  if this is a non-zero
-    // value the system is continued using this value as the continuestatus.
-    //
-
-    return a->ContinueStatus;
+  return a->ContinueStatus;
 }
 
 VOID
 BdRestoreBreakPointEx (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  )
+
 /*++
 
 Routine Description:
@@ -935,66 +969,69 @@ Return Value:
 
 --*/
 {
-    PDBGKD_BREAKPOINTEX a = &m->u.BreakPointEx;
-    PDBGKD_RESTORE_BREAKPOINT b;
-    STRING messageHeader;
-    UINT32 i;
-    DBGKD_RESTORE_BREAKPOINT bpBuf[BREAKPOINT_TABLE_SIZE];
-    UINT32 breakPointCount;
+  PDBGKD_BREAKPOINTEX        a = &m->u.BreakPointEx;
+  PDBGKD_RESTORE_BREAKPOINT  b;
+  STRING                     messageHeader;
+  UINT32                     i;
+  DBGKD_RESTORE_BREAKPOINT   bpBuf[BREAKPOINT_TABLE_SIZE];
+  UINT32                     breakPointCount;
 
-    messageHeader.Length = sizeof(*m);
-    messageHeader.Buffer = (PCHAR)m;
+  messageHeader.Length = sizeof (*m);
+  messageHeader.Buffer = (PCHAR)m;
 
-    //
-    // verify that the packet size is correct
-    //
+  //
+  // verify that the packet size is correct
+  //
 
-    if (AdditionalData->Length !=
-        a->BreakPointCount * sizeof(DBGKD_RESTORE_BREAKPOINT))
-    {
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-        BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                        &messageHeader,
-                        AdditionalData);
+  if (AdditionalData->Length !=
+      a->BreakPointCount * sizeof (DBGKD_RESTORE_BREAKPOINT))
+  {
+    m->ReturnStatus = STATUS_UNSUCCESSFUL;
+    BdSendPacket (
+      PACKET_TYPE_KD_STATE_MANIPULATE,
+      &messageHeader,
+      AdditionalData
+      );
 
-        return;
+    return;
+  }
+
+  breakPointCount = a->BreakPointCount;
+  if (breakPointCount > BREAKPOINT_TABLE_SIZE) {
+    breakPointCount = BREAKPOINT_TABLE_SIZE;
+  }
+
+  BdMoveMemory (
+    (PCHAR)bpBuf,
+    AdditionalData->Buffer,
+    breakPointCount * sizeof (DBGKD_RESTORE_BREAKPOINT)
+    );
+
+  //
+  // assume success
+  //
+
+  m->ReturnStatus = STATUS_SUCCESS;
+
+  //
+  // loop thru the breakpoint handles passed in from the debugger and
+  // clear any breakpoint that has a non-zero handle
+  //
+
+  b = bpBuf;
+  for (i = 0; i < breakPointCount; i += 1, b += 1) {
+    if (!BdDeleteBreakpoint (b->BreakPointHandle)) {
+      m->ReturnStatus = STATUS_UNSUCCESSFUL;
     }
+  }
 
-    breakPointCount = a->BreakPointCount;
-    if (breakPointCount > BREAKPOINT_TABLE_SIZE)
-    {
-        breakPointCount = BREAKPOINT_TABLE_SIZE;
-    }
+  //
+  // send back our response
+  //
 
-    BdMoveMemory((PCHAR)bpBuf,
-                     AdditionalData->Buffer,
-                     breakPointCount * sizeof(DBGKD_RESTORE_BREAKPOINT));
-
-    //
-    // assume success
-    //
-
-    m->ReturnStatus = STATUS_SUCCESS;
-
-    //
-    // loop thru the breakpoint handles passed in from the debugger and
-    // clear any breakpoint that has a non-zero handle
-    //
-
-    b = bpBuf;
-    for (i = 0; i < breakPointCount; i += 1, b += 1)
-    {
-        if (!BdDeleteBreakpoint(b->BreakPointHandle))
-        {
-            m->ReturnStatus = STATUS_UNSUCCESSFUL;
-        }
-    }
-
-    //
-    // send back our response
-    //
-
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                    &messageHeader,
-                    AdditionalData);
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &messageHeader,
+    AdditionalData
+    );
 }

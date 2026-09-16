@@ -20,55 +20,52 @@ Author:
 
 #include <Private/EfiNt.h>
 
-typedef struct _BD_DEBUG_TABLE
-{
-    UINT32
-    (*PollBreakIn)(
-        VOID
-        );
+typedef struct _BD_DEBUG_TABLE {
+  UINT32
+  (*PollBreakIn)(
+    VOID
+    );
 
-    VOID (EFIAPI *BreakPointWithStatus)(UINT32 Status);
-    volatile UINT32 *DebuggerMask;
-    volatile UINT32 *DebuggerNotPresent;
-
+  VOID (EFIAPI *BreakPointWithStatus)(UINT32 Status);
+  volatile UINT32    *DebuggerMask;
+  volatile UINT32    *DebuggerNotPresent;
 } BD_DEBUG_TABLE;
 
 VOID *
 EFIAPI
-DebugService2(
-    __in_opt VOID *Param1,
-    __in_opt VOID *Param2,
-    __in UINT32 Service
-    );
+DebugService2 (
+  __in_opt VOID  *Param1,
+  __in_opt VOID  *Param2,
+  __in UINT32    Service
+  );
 
-#define BREAKPOINT_BREAK            0
-#define BREAKPOINT_PRINT            1
-#define BREAKPOINT_PROMPT           2
-#define BREAKPOINT_LOAD_SYMBOLS     3
-#define BREAKPOINT_UNLOAD_SYMBOLS   4
-#define BREAKPOINT_COMMAND_STRING   5
-#define BREAKPOINT_HW_WATCH         6
-#define BREAKPOINT_HW_BREAK         7
-#define BREAKPOINT_GET_TABLE        8
-
-VOID
-EFIAPI
-DebugBreakPointWithStatus(
-    __in UINT32 Status
-    );
-
-#define DBG_STATUS_CONTROL_C 1
+#define BREAKPOINT_BREAK           0
+#define BREAKPOINT_PRINT           1
+#define BREAKPOINT_PROMPT          2
+#define BREAKPOINT_LOAD_SYMBOLS    3
+#define BREAKPOINT_UNLOAD_SYMBOLS  4
+#define BREAKPOINT_COMMAND_STRING  5
+#define BREAKPOINT_HW_WATCH        6
+#define BREAKPOINT_HW_BREAK        7
+#define BREAKPOINT_GET_TABLE       8
 
 VOID
 EFIAPI
-DebugPrintString(
-    __in_ecount(Length) CHAR8 *String,
-    __in UINTN Length
-    );
+DebugBreakPointWithStatus (
+  __in UINT32  Status
+  );
+
+#define DBG_STATUS_CONTROL_C  1
 
 VOID
 EFIAPI
-DebugPollDebugger(
-    VOID
-    );
+DebugPrintString (
+                  __in_ecount (Length) CHAR8 *String,
+                  __in UINTN Length
+                  );
 
+VOID
+EFIAPI
+DebugPollDebugger (
+  VOID
+  );

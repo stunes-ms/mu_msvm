@@ -14,14 +14,14 @@ Abstract:
 
 #pragma once
 
-extern BOOLEAN UseKdNetDebugger;
+extern BOOLEAN  UseKdNetDebugger;
 
 VOID
-ParseKdNetParameters(
-    IN unsigned char *CommandLine
-    );
+ParseKdNetParameters (
+  IN unsigned char  *CommandLine
+  );
 
 VOID
-LoadKdNet(
-    IN EFI_PEI_FILE_HANDLE FileHandle
-    );
+LoadKdNet (
+  IN EFI_PEI_FILE_HANDLE  FileHandle
+  );

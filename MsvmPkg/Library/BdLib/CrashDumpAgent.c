@@ -34,9 +34,9 @@ Environment:
 
 #define EFI_DUMP_BUFFER_SIZE  (SIZE_32KB)
 
-EFI_DUMP_BUFFER     BdDumpBuffer = {0};
-MemoryDumpType      BdDumpType   = MemoryDumpDisabled;
-static UINT8 CrashDumpBuffer[EFI_DUMP_BUFFER_SIZE] = {0};
+EFI_DUMP_BUFFER  BdDumpBuffer                          = { 0 };
+MemoryDumpType   BdDumpType                            = MemoryDumpDisabled;
+static UINT8     CrashDumpBuffer[EFI_DUMP_BUFFER_SIZE] = { 0 };
 
 /**
   Called to initialize the crash dump agent.
@@ -46,43 +46,40 @@ static UINT8 CrashDumpBuffer[EFI_DUMP_BUFFER_SIZE] = {0};
 **/
 VOID
 EFIAPI
-InitializeCrashDumpAgent(
-    IN VOID               *HobList
-    )
+InitializeCrashDumpAgent (
+  IN VOID  *HobList
+  )
 {
-    EFI_PEI_HOB_POINTERS hob;
+  EFI_PEI_HOB_POINTERS  hob;
 
-    //
-    // find and save the initial stack info from the HOB list
-    // The stack base and limit are stored in the NtTib in the PCR
-    // N.B.
-    //   The NtTib is overlaid with other fields.  This is fine for
-    //   now since the other fields are not used in UEFI.
-    //
-    hob.Raw = HobList;
-    while ((hob.Raw = GetNextHob(EFI_HOB_TYPE_MEMORY_ALLOCATION, hob.Raw)) != NULL)
-    {
-        if (CompareGuid(&gEfiHobMemoryAllocStackGuid, &(hob.MemoryAllocationStack->AllocDescriptor.Name)))
-        {
-            BdPcr.NtTib.StackBase  = (PVOID)(UINTN)hob.MemoryAllocationStack->AllocDescriptor.MemoryBaseAddress;
-            BdPcr.NtTib.StackLimit = (PVOID)(UINTN)hob.MemoryAllocationStack->AllocDescriptor.MemoryLength;
-            // Stack size must be under 4GB to avoid truncation when it is converted
-            // to UINT32 as required by the DMP format.
-            ASSERT((UINT64)BdPcr.NtTib.StackLimit < SIZE_4GB);
-            break;
-        }
-
-        hob.Raw = GET_NEXT_HOB(hob);
+  //
+  // find and save the initial stack info from the HOB list
+  // The stack base and limit are stored in the NtTib in the PCR
+  // N.B.
+  //   The NtTib is overlaid with other fields.  This is fine for
+  //   now since the other fields are not used in UEFI.
+  //
+  hob.Raw = HobList;
+  while ((hob.Raw = GetNextHob (EFI_HOB_TYPE_MEMORY_ALLOCATION, hob.Raw)) != NULL) {
+    if (CompareGuid (&gEfiHobMemoryAllocStackGuid, &(hob.MemoryAllocationStack->AllocDescriptor.Name))) {
+      BdPcr.NtTib.StackBase  = (PVOID)(UINTN)hob.MemoryAllocationStack->AllocDescriptor.MemoryBaseAddress;
+      BdPcr.NtTib.StackLimit = (PVOID)(UINTN)hob.MemoryAllocationStack->AllocDescriptor.MemoryLength;
+      // Stack size must be under 4GB to avoid truncation when it is converted
+      // to UINT32 as required by the DMP format.
+      ASSERT ((UINT64)BdPcr.NtTib.StackLimit < SIZE_4GB);
+      break;
     }
 
-    EfiDumpBufferInitialize(&BdDumpBuffer, CrashDumpBuffer, EFI_DUMP_BUFFER_SIZE);
+    hob.Raw = GET_NEXT_HOB (hob);
+  }
 
-    //
-    // This could be configured via the BIOS config hob
-    //
-    BdDumpType = MemoryDumpTriage;
+  EfiDumpBufferInitialize (&BdDumpBuffer, CrashDumpBuffer, EFI_DUMP_BUFFER_SIZE);
+
+  //
+  // This could be configured via the BIOS config hob
+  //
+  BdDumpType = MemoryDumpTriage;
 }
-
 
 /**
   Called when a fatal error is detected and the system cannot continue.
@@ -96,23 +93,22 @@ InitializeCrashDumpAgent(
 **/
 VOID
 EFIAPI
-EfiBugCheck(
-    IN    UINT32                BugCheckCode,
-    IN    UINTN                 Param1,
-    IN    UINTN                 Param2,
-    IN    UINTN                 Param3,
-    IN    UINTN                 Param4
-    )
+EfiBugCheck (
+  IN    UINT32  BugCheckCode,
+  IN    UINTN   Param1,
+  IN    UINTN   Param2,
+  IN    UINTN   Param3,
+  IN    UINTN   Param4
+  )
 {
-    PCONTEXT            context   = &BdPrcb->ProcessorState.ContextFrame;
-    PKPROCESSOR_STATE   procState = &BdPrcb->ProcessorState;
+  PCONTEXT           context   = &BdPrcb->ProcessorState.ContextFrame;
+  PKPROCESSOR_STATE  procState = &BdPrcb->ProcessorState;
 
-    EfiCaptureContext(context);
-    KiSaveProcessorControlState(procState);
+  EfiCaptureContext (context);
+  KiSaveProcessorControlState (procState);
 
-    EfiBugCheckWithContext(context, NULL, BugCheckCode, Param1, Param2, Param3, Param4);
+  EfiBugCheckWithContext (context, NULL, BugCheckCode, Param1, Param2, Param3, Param4);
 }
-
 
 /**
   Common bugcheck implemention for use when the context and exception record are known.
@@ -127,62 +123,76 @@ EfiBugCheck(
 
 **/
 VOID
-EfiBugCheckWithContext(
-    _In_        CONTEXT              *Context,
-    _In_opt_    EXCEPTION_RECORD     *ExceptionRecord,
-    _In_        UINT32                BugCheckCode,
-    _In_        UINTN                 Param1,
-    _In_        UINTN                 Param2,
-    _In_        UINTN                 Param3,
-    _In_        UINTN                 Param4
-    )
+EfiBugCheckWithContext (
+  _In_        CONTEXT           *Context,
+  _In_opt_    EXCEPTION_RECORD  *ExceptionRecord,
+  _In_        UINT32            BugCheckCode,
+  _In_        UINTN             Param1,
+  _In_        UINTN             Param2,
+  _In_        UINTN             Param3,
+  _In_        UINTN             Param4
+  )
 {
-    EFI_STATUS status;
+  EFI_STATUS  status;
 
-    //
-    // Disable the watchdog timer.
-    //
-    WatchdogConfigure(0, WatchdogDisabled);
+  //
+  // Disable the watchdog timer.
+  //
+  WatchdogConfigure (0, WatchdogDisabled);
 
-    DEBUG((EFI_D_ERROR, "\nBugcheck\n"));
-    DEBUG((EFI_D_ERROR, "    Bugcheck Code: 0x%x, %p, %p, %p, %p\n",
-        BugCheckCode, Param1, Param2, Param3, Param4));
+  DEBUG ((EFI_D_ERROR, "\nBugcheck\n"));
+  DEBUG ((
+    EFI_D_ERROR,
+    "    Bugcheck Code: 0x%x, %p, %p, %p, %p\n",
+    BugCheckCode,
+    Param1,
+    Param2,
+    Param3,
+    Param4
+    ));
 
-    DEBUG((EFI_D_ERROR, "    Context: %p, Exception Record %p\n",
-        Context, ExceptionRecord));
+  DEBUG ((
+    EFI_D_ERROR,
+    "    Context: %p, Exception Record %p\n",
+    Context,
+    ExceptionRecord
+    ));
 
-    status = EfiBuildCrashDump(Context,
-                ExceptionRecord,
-                BugCheckCode,
-                Param1, Param2, Param3, Param4);
+  status = EfiBuildCrashDump (
+             Context,
+             ExceptionRecord,
+             BugCheckCode,
+             Param1,
+             Param2,
+             Param3,
+             Param4
+             );
 
-    // give the debugger one last chance to take a look.
-    BdBreakPointWithStatus(0);
+  // give the debugger one last chance to take a look.
+  BdBreakPointWithStatus (0);
 
-#if defined(MDE_CPU_X64)
+ #if defined (MDE_CPU_X64)
 
-    if (EFI_ERROR(status))
-    {
-        TripleFault(GUESTDUMP_TRIPLEFAULT_SIGNATURE,
-                    0,
-                    0,
-                    0);
-    }
-    else
-    {
-        TripleFault(GUESTDUMP_TRIPLEFAULT_SIGNATURE,
-                    (UINT64)BdDumpBuffer.Buffer,
-                    BdDumpBuffer.Offset,
-                    0);
-    }
+  if (EFI_ERROR (status)) {
+    TripleFault (
+      GUESTDUMP_TRIPLEFAULT_SIGNATURE,
+      0,
+      0,
+      0
+      );
+  } else {
+    TripleFault (
+      GUESTDUMP_TRIPLEFAULT_SIGNATURE,
+      (UINT64)BdDumpBuffer.Buffer,
+      BdDumpBuffer.Offset,
+      0
+      );
+  }
 
-#else
-#error "Unsupported architecture"
-#endif
-
-
+ #else
+  #error "Unsupported architecture"
+ #endif
 }
-
 
 /**
   Determines the simple struture size for the given
@@ -195,32 +205,30 @@ EfiBugCheckWithContext(
 
 **/
 UINT32
-EfiDumpBufferBlockSize(
-    _In_    MemoryBlockType     Type
-    )
+EfiDumpBufferBlockSize (
+  _In_    MemoryBlockType  Type
+  )
 {
-    switch (Type)
-    {
+  switch (Type) {
     case BlockTypeInfo:
-        return sizeof(MEMORY_DUMP_INFO);
+      return sizeof (MEMORY_DUMP_INFO);
 
     case BlockTypeContext:
     case BlockTypeException:
     case BlockTypeListEnd:
-        return sizeof(MEMORY_DUMP_BLOCK_HEADER);
+      return sizeof (MEMORY_DUMP_BLOCK_HEADER);
 
     case BlockTypeMemoryRegion:
-        return sizeof(MEMORY_DUMP_REGION);
+      return sizeof (MEMORY_DUMP_REGION);
 
     case BlockTypeModuleList:
-        return sizeof(MEMORY_DUMP_MODULE_LIST);
+      return sizeof (MEMORY_DUMP_MODULE_LIST);
 
     default:
-        ASSERT(FALSE);
-        return 0;
-    }
+      ASSERT (FALSE);
+      return 0;
+  }
 }
-
 
 /**
   Initializes a dump buffer with the given
@@ -232,20 +240,18 @@ EfiDumpBufferBlockSize(
 
 **/
 VOID
-EfiDumpBufferInitialize(
-    _Inout_     EFI_DUMP_BUFFER*    DumpBuffer,
-    _In_bytecount_(BufferSize)
-                UINT8*              Buffer,
-    _In_        UINT32              BufferSize
-    )
+EfiDumpBufferInitialize (
+  _Inout_     EFI_DUMP_BUFFER  *DumpBuffer,
+  _In_bytecount_ (BufferSize)
+  UINT8                        *Buffer,
+  _In_        UINT32           BufferSize
+  )
 {
-    DumpBuffer->Buffer = Buffer;
-    DumpBuffer->BufferSize = BufferSize;
-    DumpBuffer->Offset = 0;
-    DumpBuffer->BlockCount = 0;
-
+  DumpBuffer->Buffer     = Buffer;
+  DumpBuffer->BufferSize = BufferSize;
+  DumpBuffer->Offset     = 0;
+  DumpBuffer->BlockCount = 0;
 }
-
 
 /**
   Allocates space for the given block type and initializes the block header
@@ -259,15 +265,14 @@ EfiDumpBufferInitialize(
 
 **/
 BOOLEAN
-EfiDumpBufferAllocateBlock(
-    _Inout_     EFI_DUMP_BUFFER*    DumpBuffer,
-    _In_        MemoryBlockType     Type,
-    _Outptr_    VOID**              BlockStart
-    )
+EfiDumpBufferAllocateBlock (
+  _Inout_     EFI_DUMP_BUFFER  *DumpBuffer,
+  _In_        MemoryBlockType  Type,
+  _Outptr_    VOID             **BlockStart
+  )
 {
-    return EfiDumpBufferAllocateBlockEx(DumpBuffer, Type, 0, BlockStart);
+  return EfiDumpBufferAllocateBlockEx (DumpBuffer, Type, 0, BlockStart);
 }
-
 
 /**
   Allocates space for the given block type plus additional requested space.
@@ -284,34 +289,34 @@ EfiDumpBufferAllocateBlock(
 
 **/
 BOOLEAN
-EfiDumpBufferAllocateBlockEx(
-    _Inout_     EFI_DUMP_BUFFER*    DumpBuffer,
-    _In_        MemoryBlockType     Type,
-    _In_        UINT32              AdditionalSize,
-    _Outptr_    VOID**              BlockStart
-    )
+EfiDumpBufferAllocateBlockEx (
+  _Inout_     EFI_DUMP_BUFFER  *DumpBuffer,
+  _In_        MemoryBlockType  Type,
+  _In_        UINT32           AdditionalSize,
+  _Outptr_    VOID             **BlockStart
+  )
 {
-    MEMORY_DUMP_BLOCK_HEADER *pHeader;
-    UINT32 blockSize = EfiDumpBufferBlockSize(Type) + AdditionalSize;
-    UINT32 newOffset = MEMORY_DUMP_ALIGN_BLOCK(DumpBuffer->Offset + blockSize);
+  MEMORY_DUMP_BLOCK_HEADER  *pHeader;
+  UINT32                    blockSize = EfiDumpBufferBlockSize (Type) + AdditionalSize;
+  UINT32                    newOffset = MEMORY_DUMP_ALIGN_BLOCK (DumpBuffer->Offset + blockSize);
 
-    *BlockStart = NULL;
+  *BlockStart = NULL;
 
-    if ((newOffset < DumpBuffer->Offset) ||     // addition overflow
-        (newOffset > DumpBuffer->BufferSize))   // dump buffer overflow
-    {
-        return FALSE;
-    }
+  if ((newOffset < DumpBuffer->Offset) ||       // addition overflow
+      (newOffset > DumpBuffer->BufferSize))     // dump buffer overflow
+  {
+    return FALSE;
+  }
 
-    pHeader = (MEMORY_DUMP_BLOCK_HEADER*)(DumpBuffer->Buffer + DumpBuffer->Offset);
-    DumpBuffer->Offset = newOffset;
-    DumpBuffer->BlockCount++;
+  pHeader            = (MEMORY_DUMP_BLOCK_HEADER *)(DumpBuffer->Buffer + DumpBuffer->Offset);
+  DumpBuffer->Offset = newOffset;
+  DumpBuffer->BlockCount++;
 
-    // attempt catch overwrites from the previous block.
-    ASSERT((*(UINT64*)pHeader) == 0ll);
-    pHeader->Type = Type;
-    pHeader->Size = blockSize;
-    *BlockStart = pHeader;
+  // attempt catch overwrites from the previous block.
+  ASSERT ((*(UINT64 *)pHeader) == 0ll);
+  pHeader->Type = Type;
+  pHeader->Size = blockSize;
+  *BlockStart   = pHeader;
 
-    return TRUE;
+  return TRUE;
 }

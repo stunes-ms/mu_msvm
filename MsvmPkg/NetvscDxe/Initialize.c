@@ -27,23 +27,19 @@ PxeInit (
   UINT16      CableDetectFlag
   )
 {
-  EFI_STATUS          Status;
+  EFI_STATUS  Status;
 
   // MS_HYP_CHANGE BEGIN
-  Status = NetvscInit(&Snp->AdapterContext->NicInfo);
+  Status = NetvscInit (&Snp->AdapterContext->NicInfo);
 
-  if (Status == EFI_SUCCESS)
-  {
-    if (Snp->Mode.MediaPresentSupported)
-    {
-        Snp->Mode.MediaPresent = Snp->AdapterContext->NicInfo.MediaPresent;
+  if (Status == EFI_SUCCESS) {
+    if (Snp->Mode.MediaPresentSupported) {
+      Snp->Mode.MediaPresent = Snp->AdapterContext->NicInfo.MediaPresent;
     }
 
     Snp->Mode.State = EfiSimpleNetworkInitialized;
-  }
-  else
-  {
-  // MS_HYP_CHANGE END
+  } else {
+    // MS_HYP_CHANGE END
     Status = EFI_DEVICE_ERROR;
   }
 

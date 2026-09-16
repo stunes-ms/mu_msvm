@@ -19,20 +19,20 @@ Revision History:
 
 --*/
 
-
 #include "Bd.h"
 
-LOGICAL BreakpointsSuspended = FALSE;
+LOGICAL  BreakpointsSuspended = FALSE;
 
 LOGICAL
 BdLowWriteContent (
-    __in UINT32 Index
-    );
+  __in UINT32  Index
+  );
 
 UINT32
 BdAddBreakpoint (
-    UINT64 Address
-    )
+  UINT64  Address
+  )
+
 /*++
 
 Routine Description:
@@ -54,92 +54,87 @@ Return Value:
 
 --*/
 {
-    BOOLEAN accessible;
-    BD_BREAKPOINT_TYPE content;
-    UINT32 index;
+  BOOLEAN             accessible;
+  BD_BREAKPOINT_TYPE  content;
+  UINT32              index;
 
-    //DPRINT(("KD: Setting breakpoint at 0x%08x\n", Address));
-    //
-    // If the specified address is not properly aligned, then return zero.
-    //
+  // DPRINT(("KD: Setting breakpoint at 0x%08x\n", Address));
+  //
+  // If the specified address is not properly aligned, then return zero.
+  //
 
-    if (((UINT_PTR)Address & BD_BREAKPOINT_ALIGN) != 0) 
-    {
-        return 0;
+  if (((UINT_PTR)Address & BD_BREAKPOINT_ALIGN) != 0) {
+    return 0;
+  }
+
+  //
+  // Get the instruction to be replaced. If the instruction cannot be read,
+  // then mark the breakpoint as not accessible.
+  //
+
+  if (BdMoveMemory (
+        (PCHAR)&content,
+        (PCHAR)(UINT_PTR)Address,
+        BD_BREAKPOINT_SIZE
+        ) != BD_BREAKPOINT_SIZE)
+  {
+    accessible = FALSE;
+  } else {
+    accessible = TRUE;
+  }
+
+  //
+  // If the specified address is not write accessible, then return zero.
+  //
+
+  if (accessible && !BdWriteCheck (Address, BD_BREAKPOINT_SIZE)) {
+    return 0;
+  }
+
+  //
+  // Search the breakpoint table for a free entry and check if the specified
+  // address is already in the breakpoint table.
+  //
+
+  for (index = 0; index < BREAKPOINT_TABLE_SIZE; index += 1) {
+    if (BdBreakpointTable[index].Flags == 0) {
+      break;
     }
+  }
 
-    //
-    // Get the instruction to be replaced. If the instruction cannot be read,
-    // then mark the breakpoint as not accessible.
-    //
+  //
+  // If a free entry was found, then write breakpoint and return the handle
+  // value plus one. Otherwise, return zero.
+  //
 
-    if (BdMoveMemory((PCHAR)&content,
-                        (PCHAR)(UINT_PTR)Address,
-                        BD_BREAKPOINT_SIZE) != BD_BREAKPOINT_SIZE)
+  if (index == BREAKPOINT_TABLE_SIZE) {
+    return 0;
+  }
+
+  if (accessible) {
+    BdBreakpointTable[index].Address = Address;
+    BdBreakpointTable[index].Content = content;
+    BdBreakpointTable[index].Flags   = BD_BREAKPOINT_IN_USE;
+    if (BdMoveMemory (
+          (PCHAR)(UINT_PTR)Address,
+          (PCHAR)&BdBreakpointInstruction,
+          BD_BREAKPOINT_SIZE
+          ) != BD_BREAKPOINT_SIZE)
     {
-        accessible = FALSE;
-    } 
-    else 
-    {
-        accessible = TRUE;
     }
+  } else {
+    BdBreakpointTable[index].Address = Address;
+    BdBreakpointTable[index].Flags   = BD_BREAKPOINT_IN_USE | BD_BREAKPOINT_NEEDS_WRITE;
+  }
 
-    //
-    // If the specified address is not write accessible, then return zero.
-    //
-
-    if (accessible && !BdWriteCheck(Address, BD_BREAKPOINT_SIZE))
-    {
-        return 0;
-    }
-
-    //
-    // Search the breakpoint table for a free entry and check if the specified
-    // address is already in the breakpoint table.
-    //
-
-    for (index = 0; index < BREAKPOINT_TABLE_SIZE; index += 1) 
-    {
-        if (BdBreakpointTable[index].Flags == 0) 
-        {
-            break;
-        }
-    }
-
-    //
-    // If a free entry was found, then write breakpoint and return the handle
-    // value plus one. Otherwise, return zero.
-    //
-
-    if (index == BREAKPOINT_TABLE_SIZE) 
-    {
-        return 0;
-    }
-
-    if (accessible) {
-        BdBreakpointTable[index].Address = Address;
-        BdBreakpointTable[index].Content = content;
-        BdBreakpointTable[index].Flags = BD_BREAKPOINT_IN_USE;
-        if (BdMoveMemory((PCHAR)(UINT_PTR)Address,
-                            (PCHAR)&BdBreakpointInstruction,
-                            BD_BREAKPOINT_SIZE) != BD_BREAKPOINT_SIZE)
-        {
-        }
-    } 
-    else 
-    {
-        BdBreakpointTable[index].Address = Address;
-        BdBreakpointTable[index].Flags = BD_BREAKPOINT_IN_USE | BD_BREAKPOINT_NEEDS_WRITE;
-    }
-
-    return index + 1;
+  return index + 1;
 }
-
 
 LOGICAL
 BdLowWriteContent (
-    __in UINT32 Index
-    )
+  __in UINT32  Index
+  )
+
 /*++
 
 Routine Description:
@@ -166,39 +161,38 @@ Return Value:
 
 --*/
 {
+  //
+  // Do the contents need to be replaced at all?
+  //
+
+  if (BdBreakpointTable[Index].Flags & BD_BREAKPOINT_NEEDS_WRITE) {
     //
-    // Do the contents need to be replaced at all?
+    // The breakpoint was never written out.  Clear the flag
+    // and we are done.
     //
 
-    if (BdBreakpointTable[Index].Flags & BD_BREAKPOINT_NEEDS_WRITE) 
-    {
-        //
-        // The breakpoint was never written out.  Clear the flag
-        // and we are done.
-        //
+    BdBreakpointTable[Index].Flags &= ~BD_BREAKPOINT_NEEDS_WRITE;
+    return TRUE;
+  }
 
-        BdBreakpointTable[Index].Flags &= ~BD_BREAKPOINT_NEEDS_WRITE;
-        return TRUE;
-    }
-
-    if (BdMoveMemory((PCHAR)(UINT_PTR)BdBreakpointTable[Index].Address,
-                        (PCHAR)&BdBreakpointTable[Index].Content,
-                        BD_BREAKPOINT_SIZE) != BD_BREAKPOINT_SIZE)
-    {
-        BdBreakpointTable[Index].Flags |= BD_BREAKPOINT_NEEDS_REPLACE;
-        return FALSE;
-    } 
-    else 
-    {
-        return TRUE;
-    }
+  if (BdMoveMemory (
+        (PCHAR)(UINT_PTR)BdBreakpointTable[Index].Address,
+        (PCHAR)&BdBreakpointTable[Index].Content,
+        BD_BREAKPOINT_SIZE
+        ) != BD_BREAKPOINT_SIZE)
+  {
+    BdBreakpointTable[Index].Flags |= BD_BREAKPOINT_NEEDS_REPLACE;
+    return FALSE;
+  } else {
+    return TRUE;
+  }
 }
-
 
 LOGICAL
 BdDeleteBreakpoint (
-    __in UINT32 Handle
-    )
+  __in UINT32  Handle
+  )
+
 /*++
 
 Routine Description:
@@ -218,63 +212,58 @@ Return Value:
 
 --*/
 {
-    UINT32 index;
+  UINT32  index;
 
-    index = Handle - 1;
+  index = Handle - 1;
 
-    //
-    // If the specified handle is not valid, then return FALSE.
-    //
+  //
+  // If the specified handle is not valid, then return FALSE.
+  //
 
-    if ((Handle == 0) || (Handle > BREAKPOINT_TABLE_SIZE)) 
-    {
-        return FALSE;
+  if ((Handle == 0) || (Handle > BREAKPOINT_TABLE_SIZE)) {
+    return FALSE;
+  }
+
+  //
+  // If the specified breakpoint table entry is not valid, then return FALSE.
+  //
+
+  if (BdBreakpointTable[index].Flags == 0) {
+    return FALSE;
+  }
+
+  //
+  // If the breakpoint is already suspended, just delete it from the table.
+  //
+
+  if (BdBreakpointTable[index].Flags & BD_BREAKPOINT_SUSPENDED) {
+    if ( !(BdBreakpointTable[index].Flags & BD_BREAKPOINT_NEEDS_REPLACE)) {
+      BdBreakpointTable[index].Flags = 0;
+      return TRUE;
     }
+  }
 
-    //
-    // If the specified breakpoint table entry is not valid, then return FALSE.
-    //
+  //
+  // Replace the instruction contents.
+  //
 
-    if (BdBreakpointTable[index].Flags == 0) 
-    {
-        return FALSE;
-    }
-
+  if (BdLowWriteContent (index)) {
     //
-    // If the breakpoint is already suspended, just delete it from the table.
+    // Delete breakpoint table entry
     //
 
-    if (BdBreakpointTable[index].Flags & BD_BREAKPOINT_SUSPENDED) 
-    {
-        if ( !(BdBreakpointTable[index].Flags & BD_BREAKPOINT_NEEDS_REPLACE) ) 
-        {
-            BdBreakpointTable[index].Flags = 0;
-            return TRUE;
-        }
-    }
+    BdBreakpointTable[index].Flags = 0;
+  }
 
-    //
-    // Replace the instruction contents.
-    //
-
-    if (BdLowWriteContent(index)) 
-    {
-        //
-        // Delete breakpoint table entry
-        //
-
-        BdBreakpointTable[index].Flags = 0;
-    }
-
-    return TRUE;
+  return TRUE;
 }
-
 
 LOGICAL
 BdDeleteBreakpointRange (
-    __in UINT64 Lower,
-    __in UINT64 Upper
-    )
+  __in UINT64  Lower,
+  __in UINT64  Upper
+  )
+
 /*++
 
 Routine Description:
@@ -294,75 +283,71 @@ Return Value:
 
 --*/
 {
-    UINT32 index;
-    BOOLEAN returnStatus;
+  UINT32   index;
+  BOOLEAN  returnStatus;
 
-    returnStatus = FALSE;
+  returnStatus = FALSE;
 
-    //
-    // Examine each entry in the table in turn
-    //
+  //
+  // Examine each entry in the table in turn
+  //
 
-    for (index = 0; index < BREAKPOINT_TABLE_SIZE; index++) 
+  for (index = 0; index < BREAKPOINT_TABLE_SIZE; index++) {
+    if ((BdBreakpointTable[index].Flags & BD_BREAKPOINT_IN_USE) &&
+        (((PVOID)(UINT_PTR)BdBreakpointTable[index].Address >=
+          (PVOID)(UINT_PTR)Lower) &&
+         ((PVOID)(UINT_PTR)BdBreakpointTable[index].Address <=
+          (PVOID)(UINT_PTR)Upper)))
     {
-        if ((BdBreakpointTable[index].Flags & BD_BREAKPOINT_IN_USE) &&
-            (((PVOID)(UINT_PTR)BdBreakpointTable[index].Address >= 
-              (PVOID)(UINT_PTR)Lower) &&
-             ((PVOID)(UINT_PTR)BdBreakpointTable[index].Address <= 
-              (PVOID)(UINT_PTR)Upper))) 
-        {
+      //
+      // Breakpoint is in use and falls in range, clear it.
+      //
 
-            //
-            // Breakpoint is in use and falls in range, clear it.
-            //
-
-            returnStatus = (BOOLEAN)(returnStatus || BdDeleteBreakpoint(index+1));
-        }
+      returnStatus = (BOOLEAN)(returnStatus || BdDeleteBreakpoint (index+1));
     }
+  }
 
-    return returnStatus;
+  return returnStatus;
 }
-
 
 VOID
 BdSuspendBreakpoint (
-    UINT32 Handle
-    )
+  UINT32  Handle
+  )
 {
-    UINT32 index;
+  UINT32  index;
 
-    index = Handle - 1;
+  index = Handle - 1;
 
-    if ((BdBreakpointTable[index].Flags & BD_BREAKPOINT_IN_USE) &&
-        !(BdBreakpointTable[index].Flags & BD_BREAKPOINT_SUSPENDED) ) 
-    {
-        BdBreakpointTable[index].Flags |= BD_BREAKPOINT_SUSPENDED;
-        BdLowWriteContent(index);
-    }
+  if ((BdBreakpointTable[index].Flags & BD_BREAKPOINT_IN_USE) &&
+      !(BdBreakpointTable[index].Flags & BD_BREAKPOINT_SUSPENDED))
+  {
+    BdBreakpointTable[index].Flags |= BD_BREAKPOINT_SUSPENDED;
+    BdLowWriteContent (index);
+  }
 
-    return;
+  return;
 }
-
 
 VOID
 BdSuspendAllBreakpoints (
-    VOID
-    )
+  VOID
+  )
 {
-    UINT32 handle;
+  UINT32  handle;
 
-    BreakpointsSuspended = TRUE;
+  BreakpointsSuspended = TRUE;
 
-    for (handle = 1; handle <= BREAKPOINT_TABLE_SIZE; handle++) 
-    {
-        BdSuspendBreakpoint(handle);
-    }
+  for (handle = 1; handle <= BREAKPOINT_TABLE_SIZE; handle++) {
+    BdSuspendBreakpoint (handle);
+  }
 }
 
 LOGICAL
 BdLowRestoreBreakpoint (
-    __in UINT32 Index
-    )
+  __in UINT32  Index
+  )
+
 /*++
 
 Routine Description:
@@ -383,48 +368,47 @@ Return Value:
 
 --*/
 {
+  //
+  // Does the breakpoint need to be written at all?
+  //
+
+  if (BdBreakpointTable[Index].Flags & BD_BREAKPOINT_NEEDS_REPLACE) {
     //
-    // Does the breakpoint need to be written at all?
-    //
-
-    if (BdBreakpointTable[Index].Flags & BD_BREAKPOINT_NEEDS_REPLACE) 
-    {
-
-        //
-        // The breakpoint was never removed.  Clear the flag
-        // and we are done.
-        //
-
-        BdBreakpointTable[Index].Flags &= ~BD_BREAKPOINT_NEEDS_REPLACE;
-        return TRUE;
-    }
-
-    //
-    // Replace the instruction contents.
+    // The breakpoint was never removed.  Clear the flag
+    // and we are done.
     //
 
-    BdMoveMemory((PCHAR)(UINT_PTR)BdBreakpointTable[Index].Address,
-                    (PCHAR)&BdBreakpointInstruction,
-                     BD_BREAKPOINT_SIZE);
+    BdBreakpointTable[Index].Flags &= ~BD_BREAKPOINT_NEEDS_REPLACE;
     return TRUE;
+  }
+
+  //
+  // Replace the instruction contents.
+  //
+
+  BdMoveMemory (
+    (PCHAR)(UINT_PTR)BdBreakpointTable[Index].Address,
+    (PCHAR)&BdBreakpointInstruction,
+    BD_BREAKPOINT_SIZE
+    );
+  return TRUE;
 }
 
 VOID
 BdRestoreAllBreakpoints (
-    VOID
-    )
+  VOID
+  )
 {
-    UINT32 index;
+  UINT32  index;
 
-    BreakpointsSuspended = FALSE;
+  BreakpointsSuspended = FALSE;
 
-    for ( index = 0; index < BREAKPOINT_TABLE_SIZE; index++ ) 
+  for ( index = 0; index < BREAKPOINT_TABLE_SIZE; index++ ) {
+    if ((BdBreakpointTable[index].Flags & BD_BREAKPOINT_IN_USE) &&
+        (BdBreakpointTable[index].Flags & BD_BREAKPOINT_SUSPENDED))
     {
-        if ((BdBreakpointTable[index].Flags & BD_BREAKPOINT_IN_USE) &&
-            (BdBreakpointTable[index].Flags & BD_BREAKPOINT_SUSPENDED) ) 
-        {
-            BdBreakpointTable[index].Flags &= ~BD_BREAKPOINT_SUSPENDED;
-            BdLowRestoreBreakpoint(index);
-        }
+      BdBreakpointTable[index].Flags &= ~BD_BREAKPOINT_SUSPENDED;
+      BdLowRestoreBreakpoint (index);
     }
+  }
 }

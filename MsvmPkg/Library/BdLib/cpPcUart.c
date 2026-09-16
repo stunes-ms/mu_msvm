@@ -18,13 +18,14 @@ Abstract:
 #include "cp.h"
 #include "Bd.h"
 
-UINT8 CpLastError;
+UINT8  CpLastError;
 
 UINT8
-CppPortReadRegister8(
-    __in PCP_PORT Port,
-    __in UINT8 RegisterNumber
-    )
+CppPortReadRegister8 (
+  __in PCP_PORT  Port,
+  __in UINT8     RegisterNumber
+  )
+
 /*++
 
 Routine Description:
@@ -44,20 +45,20 @@ Return Value:
 
 --*/
 {
-    if (Port->Address.Type == CpPortTypeIoPort)
-    {
-        return IoRead8(Port->Address.IoPort + RegisterNumber);
-    }
+  if (Port->Address.Type == CpPortTypeIoPort) {
+    return IoRead8 (Port->Address.IoPort + RegisterNumber);
+  }
 
-    return 0;
+  return 0;
 }
 
 VOID
-CppPortWriteRegister8(
-    __in PCP_PORT Port,
-    __in UINT8 RegisterNumber,
-    __in UINT8 Value
-    )
+CppPortWriteRegister8 (
+  __in PCP_PORT  Port,
+  __in UINT8     RegisterNumber,
+  __in UINT8     Value
+  )
+
 /*++
 
 Routine Description:
@@ -79,19 +80,19 @@ Return Value:
 
 --*/
 {
-    if (Port->Address.Type == CpPortTypeIoPort)
-    {
-        IoWrite8(Port->Address.IoPort + RegisterNumber, Value);
-    }
+  if (Port->Address.Type == CpPortTypeIoPort) {
+    IoWrite8 (Port->Address.IoPort + RegisterNumber, Value);
+  }
 }
 
 VOID
-CpPortInit(
-    __out PCP_PORT Port,
-    __in PCP_PORT_ADDRESS Address,
-    __in CP_BAUD_RATE BaudRate,
-    __in CP_MODEM_CONTROL ModemControl
-    )
+CpPortInit (
+  __out PCP_PORT         Port,
+  __in PCP_PORT_ADDRESS  Address,
+  __in CP_BAUD_RATE      BaudRate,
+  __in CP_MODEM_CONTROL  ModemControl
+  )
+
 /*++
 
 Routine Description:
@@ -117,30 +118,28 @@ Return Value:
 
 --*/
 {
-    Port->Address = *Address;
-    Port->BaudRate = CpBrNone;
-    Port->RingHistory = 0;
-    Port->LastLsr = 0;
-    Port->LastMsr = 0;
+  Port->Address     = *Address;
+  Port->BaudRate    = CpBrNone;
+  Port->RingHistory = 0;
+  Port->LastLsr     = 0;
+  Port->LastMsr     = 0;
 
-    if (ModemControl == CpMcAnswerRings)
-    {
-        Port->Flags = PORT_ANSWER_MODEM;
-    }
-    else
-    {
-        Port->Flags = 0;
-    }
+  if (ModemControl == CpMcAnswerRings) {
+    Port->Flags = PORT_ANSWER_MODEM;
+  } else {
+    Port->Flags = 0;
+  }
 
-    CppPortSetBaud(Port, BaudRate);
+  CppPortSetBaud (Port, BaudRate);
 }
 
 CP_STATUS
-CpPortWrite(
-    __in PCP_PORT Port,
-    __in UINT8 Byte,
-    __in BOOLEAN BusyWait
-    )
+CpPortWrite (
+  __in PCP_PORT  Port,
+  __in UINT8     Byte,
+  __in BOOLEAN   BusyWait
+  )
+
 /*++
 
 Routine Description:
@@ -162,67 +161,60 @@ Return Value:
 
 --*/
 {
-    UINT8 lsr;
-    UINT8 msr;
+  UINT8  lsr;
+  UINT8  msr;
 
-    //
-    // If modem control, make sure DSR, CTS and CD are all set before
-    // sending any data.
-    //
+  //
+  // If modem control, make sure DSR, CTS and CD are all set before
+  // sending any data.
+  //
 
-    while (Port->Flags & PORT_MODEMCONTROL)
-    {
-        msr = CppPortReadRegister8(Port, COM_MSR);
+  while (Port->Flags & PORT_MODEMCONTROL) {
+    msr = CppPortReadRegister8 (Port, COM_MSR);
 
-        if ((msr & MS_DSRCTSCD) == MS_DSRCTSCD)
-        {
-            break;
-        }
-
-        //
-        // If no CD, and there's a charactor ready, eat it
-        //
-        lsr = CppPortReadLsr(Port, 0);
-
-        if (((msr & MS_CD) == 0) && ((lsr & COM_DATRDY) == COM_DATRDY))
-        {
-            CppPortReadLsr(Port, COM_DAT);
-        }
+    if ((msr & MS_DSRCTSCD) == MS_DSRCTSCD) {
+      break;
     }
 
     //
-    //  Wait for port to not be busy
+    // If no CD, and there's a charactor ready, eat it
     //
+    lsr = CppPortReadLsr (Port, 0);
 
-    if (BusyWait)
-    {
-        while (!(CppPortReadLsr(Port, COM_OUTRDY) & COM_OUTRDY))
-        {
-//            YieldProcessor();
-        }
+    if (((msr & MS_CD) == 0) && ((lsr & COM_DATRDY) == COM_DATRDY)) {
+      CppPortReadLsr (Port, COM_DAT);
     }
-    else
-    {
-        if (!(CppPortReadLsr(Port, COM_OUTRDY) & COM_OUTRDY))
-        {
-            return CpStatusNotReady;
-        }
+  }
+
+  //
+  //  Wait for port to not be busy
+  //
+
+  if (BusyWait) {
+    while (!(CppPortReadLsr (Port, COM_OUTRDY) & COM_OUTRDY)) {
+      //            YieldProcessor();
     }
+  } else {
+    if (!(CppPortReadLsr (Port, COM_OUTRDY) & COM_OUTRDY)) {
+      return CpStatusNotReady;
+    }
+  }
 
-    //
-    // Send the byte
-    //
+  //
+  // Send the byte
+  //
 
-    CppPortWriteRegister8(Port, COM_DAT, Byte);
-    return CpStatusSuccess;
+  CppPortWriteRegister8 (Port, COM_DAT, Byte);
+  return CpStatusSuccess;
 }
 
 CP_STATUS
-CpPortRead(
-    __in PCP_PORT Port,
-    __out PUINT8 Byte,
-    __in BOOLEAN WaitForByte
-    )
+CpPortRead (
+  __in PCP_PORT  Port,
+  __out PUINT8   Byte,
+  __in BOOLEAN   WaitForByte
+  )
+
 /*++
 
 Routine Description:
@@ -249,88 +241,81 @@ Return Value:
 
 --*/
 {
-    UINT8 lsr;
-    UINT8 value;
-    UINT32 count;
+  UINT8   lsr;
+  UINT8   value;
+  UINT32  count;
 
-    //
-    //  Make sure DTR and CTS are set
-    //
+  //
+  //  Make sure DTR and CTS are set
+  //
 
-    //
-    // Check to make sure the CPPORT we were passed has been initialized.
-    // (The only time it won't be initialized is when the kernel debugger
-    // is disabled, in which case we just return.)
-    //
+  //
+  // Check to make sure the CPPORT we were passed has been initialized.
+  // (The only time it won't be initialized is when the kernel debugger
+  // is disabled, in which case we just return.)
+  //
 
-    if (Port->Address.Type == CpPortTypeUninitialized)
-    {
-        return CpStatusNoData;
-    }
-
-    count = WaitForByte ? TIMEOUT_COUNT : 1;
-    while (count != 0)
-    {
-        count -= 1;
-        lsr = CppPortReadLsr(Port, COM_DATRDY);
-
-        if (lsr == SERIAL_LSR_NOT_PRESENT)
-        {
-            return CpStatusNoData;
-        }
-
-        if ((lsr & COM_DATRDY) == COM_DATRDY)
-        {
-
-            //
-            // Check for errors
-            //
-
-            if (lsr & (COM_FE | COM_PE | COM_OE))
-            {
-                CpLastError = lsr;
-                *Byte = 0;
-
-                CppPortReadRegister8(Port, COM_DAT);
-
-                return CpStatusError;
-            }
-
-            //
-            // Fetch the byte
-            //
-
-            value = CppPortReadRegister8(Port, COM_DAT);
-
-            if (Port->Flags & PORT_MODEMCONTROL)
-            {
-                //
-                // Using modem control.  If no CD, then skip this byte.
-                //
-
-                if ((CppPortReadRegister8(Port, COM_MSR) & MS_CD) == 0)
-                {
-                    continue;
-                }
-            }
-
-            *Byte = value & (UCHAR)0xff;
-            return CpStatusSuccess;
-        }
-    }
-
-    Port->LastLsr = 0;
-    CppPortReadLsr(Port, 0);
+  if (Port->Address.Type == CpPortTypeUninitialized) {
     return CpStatusNoData;
+  }
+
+  count = WaitForByte ? TIMEOUT_COUNT : 1;
+  while (count != 0) {
+    count -= 1;
+    lsr    = CppPortReadLsr (Port, COM_DATRDY);
+
+    if (lsr == SERIAL_LSR_NOT_PRESENT) {
+      return CpStatusNoData;
+    }
+
+    if ((lsr & COM_DATRDY) == COM_DATRDY) {
+      //
+      // Check for errors
+      //
+
+      if (lsr & (COM_FE | COM_PE | COM_OE)) {
+        CpLastError = lsr;
+        *Byte       = 0;
+
+        CppPortReadRegister8 (Port, COM_DAT);
+
+        return CpStatusError;
+      }
+
+      //
+      // Fetch the byte
+      //
+
+      value = CppPortReadRegister8 (Port, COM_DAT);
+
+      if (Port->Flags & PORT_MODEMCONTROL) {
+        //
+        // Using modem control.  If no CD, then skip this byte.
+        //
+
+        if ((CppPortReadRegister8 (Port, COM_MSR) & MS_CD) == 0) {
+          continue;
+        }
+      }
+
+      *Byte = value & (UCHAR)0xff;
+      return CpStatusSuccess;
+    }
+  }
+
+  Port->LastLsr = 0;
+  CppPortReadLsr (Port, 0);
+  return CpStatusNoData;
 }
 
 // ------------------------------------------------------------ Local Functions
 
 VOID
-CppPortSetBaud(
-    __inout PCP_PORT Port,
-    __in CP_BAUD_RATE BaudRate
-    )
+CppPortSetBaud (
+  __inout PCP_PORT   Port,
+  __in CP_BAUD_RATE  BaudRate
+  )
+
 /*++
 
 Routine Description:
@@ -349,48 +334,49 @@ Return Value:
 
 --*/
 {
-    UINT32 divisorlatch;
-    UINT8 lcr;
+  UINT32  divisorlatch;
+  UINT8   lcr;
 
-    //
-    // compute the divsor
-    //
+  //
+  // compute the divsor
+  //
 
-    divisorlatch = CLOCK_RATE / BaudRate;
+  divisorlatch = CLOCK_RATE / BaudRate;
 
-    //
-    // set the divisor latch access bit (DLAB) in the line control reg
-    //
+  //
+  // set the divisor latch access bit (DLAB) in the line control reg
+  //
 
-    lcr = CppPortReadRegister8(Port, COM_LCR);
-    lcr |= LC_DLAB;
-    CppPortWriteRegister8(Port, COM_LCR, lcr);
+  lcr  = CppPortReadRegister8 (Port, COM_LCR);
+  lcr |= LC_DLAB;
+  CppPortWriteRegister8 (Port, COM_LCR, lcr);
 
-    //
-    // set the divisor latch value.
-    //
+  //
+  // set the divisor latch value.
+  //
 
-    CppPortWriteRegister8(Port, COM_DLM, HIGH8(divisorlatch));
-    CppPortWriteRegister8(Port, COM_DLL, LOW8(divisorlatch));
+  CppPortWriteRegister8 (Port, COM_DLM, HIGH8 (divisorlatch));
+  CppPortWriteRegister8 (Port, COM_DLL, LOW8 (divisorlatch));
 
-    //
-    // Set LCR to 8N1 (No parity, 8 data bits, 1 stop bit)
-    //
+  //
+  // Set LCR to 8N1 (No parity, 8 data bits, 1 stop bit)
+  //
 
-    CppPortWriteRegister8(Port, COM_LCR, 3);
+  CppPortWriteRegister8 (Port, COM_LCR, 3);
 
-    //
-    // Remember the baud rate
-    //
+  //
+  // Remember the baud rate
+  //
 
-    Port->BaudRate = BaudRate;
+  Port->BaudRate = BaudRate;
 }
 
 UINT8
-CppPortReadLsr(
-    __in PCP_PORT Port,
-    __in UINT8 PolledField
-    )
+CppPortReadLsr (
+  __in PCP_PORT  Port,
+  __in UINT8     PolledField
+  )
+
 /*++
 
 Routine Description:
@@ -411,52 +397,47 @@ Return Value:
 
 --*/
 {
-    UINT8 lsr;
-    UINT8 msr;
+  UINT8  lsr;
+  UINT8  msr;
 
-    lsr = CppPortReadRegister8(Port, COM_LSR);
+  lsr = CppPortReadRegister8 (Port, COM_LSR);
 
-    //
-    // Check to see if the port still exists.
-    //
+  //
+  // Check to see if the port still exists.
+  //
 
-    if (lsr == SERIAL_LSR_NOT_PRESENT)
-    {
-        return SERIAL_LSR_NOT_PRESENT;
-    }
+  if (lsr == SERIAL_LSR_NOT_PRESENT) {
+    return SERIAL_LSR_NOT_PRESENT;
+  }
 
-    if (lsr & PolledField)
-    {
-        Port->LastLsr = ~COM_DATRDY | (lsr & COM_DATRDY);
-        return lsr;
-    }
-
-    msr = CppPortReadRegister8(Port, COM_MSR);
-
-    if (!(Port->Flags & PORT_ANSWER_MODEM))
-    {
-        return lsr;
-    }
-
-    if ((lsr == Port->LastLsr) && (msr == Port->LastMsr))
-    {
-        return lsr;
-    }
-
-    Port->RingHistory |= (msr & SERIAL_MSR_RI) ? 1 : 2;
-    if (Port->RingHistory == 3)
-    {
-        //
-        // The ring indicate line has toggled between both values at some
-        // point. Switch to modem control from now on.
-        //
-
-        Port->RingHistory = 0;
-        Port->Flags |= PORT_MODEMCONTROL | PORT_NOCDLTIME;
-        Port->Flags &= ~PORT_MDM_CD;
-    }
-
-    Port->LastLsr = lsr;
-    Port->LastMsr = msr;
+  if (lsr & PolledField) {
+    Port->LastLsr = ~COM_DATRDY | (lsr & COM_DATRDY);
     return lsr;
+  }
+
+  msr = CppPortReadRegister8 (Port, COM_MSR);
+
+  if (!(Port->Flags & PORT_ANSWER_MODEM)) {
+    return lsr;
+  }
+
+  if ((lsr == Port->LastLsr) && (msr == Port->LastMsr)) {
+    return lsr;
+  }
+
+  Port->RingHistory |= (msr & SERIAL_MSR_RI) ? 1 : 2;
+  if (Port->RingHistory == 3) {
+    //
+    // The ring indicate line has toggled between both values at some
+    // point. Switch to modem control from now on.
+    //
+
+    Port->RingHistory = 0;
+    Port->Flags      |= PORT_MODEMCONTROL | PORT_NOCDLTIME;
+    Port->Flags      &= ~PORT_MDM_CD;
+  }
+
+  Port->LastLsr = lsr;
+  Port->LastMsr = msr;
+  return lsr;
 }

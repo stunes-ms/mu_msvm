@@ -25,9 +25,9 @@ Author:
 #include "AllowNamelessAggregate.h"
 #include "UnreferencedParameter.h"
 #include "WarningDisable.h"
-MS_WARNING_DISABLE(4200) // nonstandard: zero-sized array in struct/union
-MS_WARNING_DISABLE(4214) // nonstandard: bit field types other than int
-MS_WARNING_DISABLE(4324) // pad due to __declspec(align())
+MS_WARNING_DISABLE (4200) // nonstandard: zero-sized array in struct/union
+MS_WARNING_DISABLE (4214) // nonstandard: bit field types other than int
+MS_WARNING_DISABLE (4324) // pad due to __declspec(align())
 
 //
 // Establish Windows style alias for processor architecture.
@@ -53,49 +53,48 @@ MS_WARNING_DISABLE(4324) // pad due to __declspec(align())
 //
 // String types.
 //
-typedef CHAR16 WCHAR, *PWCHAR;
-typedef __nullterminated CHAR8 *PSTR;
-typedef __nullterminated const CHAR8 *PCSTR;
-typedef __nullterminated CHAR16 *PWSTR;
-typedef __nullterminated const CHAR16* PCWSTR;
+typedef CHAR16 WCHAR,                  *PWCHAR;
+typedef __nullterminated CHAR8         *PSTR;
+typedef __nullterminated const CHAR8   *PCSTR;
+typedef __nullterminated CHAR16        *PWSTR;
+typedef __nullterminated const CHAR16  *PCWSTR;
 
-typedef char CHAR, *PCHAR;
-typedef uint8_t UCHAR, *PUCHAR;
-typedef int16_t SHORT, *PSHORT;
-typedef uint16_t USHORT, *PUSHORT;
-typedef int32_t LONG, *PLONG;
-typedef uint32_t ULONG, *PULONG, ULONG32, *PULONG32;
-typedef int64_t LONGLONG, *PLONGLONG, LONG64, *PLONG64;
-typedef uint64_t ULONGLONG, *PULONGLONG, ULONG64, *PULONG64;
-typedef uint32_t UINT, *PUINT;
-typedef int BOOL;
+typedef char CHAR,                                 *PCHAR;
+typedef uint8_t UCHAR,                             *PUCHAR;
+typedef int16_t SHORT,                             *PSHORT;
+typedef uint16_t USHORT,                           *PUSHORT;
+typedef int32_t LONG,                              *PLONG;
+typedef uint32_t ULONG, *PULONG, ULONG32,          *PULONG32;
+typedef int64_t LONGLONG, *PLONGLONG, LONG64,      *PLONG64;
+typedef uint64_t ULONGLONG, *PULONGLONG, ULONG64,  *PULONG64;
+typedef uint32_t UINT,                             *PUINT;
+typedef int                                        BOOL;
 
-typedef UINT8 *PUINT8;
-typedef UINT16 *PUINT16;
-typedef UINT32 *PUINT32;
-typedef UINT64 *PUINT64;
-typedef INT8 *PINT8;
-typedef INT16 *PINT16;
-typedef INT32 *PINT32;
-typedef INT64 *PINT64;
+typedef UINT8   *PUINT8;
+typedef UINT16  *PUINT16;
+typedef UINT32  *PUINT32;
+typedef UINT64  *PUINT64;
+typedef INT8    *PINT8;
+typedef INT16   *PINT16;
+typedef INT32   *PINT32;
+typedef INT64   *PINT64;
 
-typedef INTN INT_PTR, *PINT_PTR, LONG_PTR, *PLONG_PTR;
-typedef UINTN UINT_PTR, *PUINT_PTR, ULONG_PTR, *PULONG_PTR, SIZE_T;
+typedef INTN INT_PTR, *PINT_PTR, LONG_PTR,                   *PLONG_PTR;
+typedef UINTN UINT_PTR, *PUINT_PTR, ULONG_PTR, *PULONG_PTR,  SIZE_T;
 
 typedef VOID *PVOID;
 
 typedef ULONG_PTR KAFFINITY;
 
-typedef struct _STRING
-{
-    USHORT Length;
-    USHORT MaximumLength;
-    CHAR *Buffer;
+typedef struct _STRING {
+  USHORT    Length;
+  USHORT    MaximumLength;
+  CHAR      *Buffer;
 } STRING, *PSTRING;
 
-#define FIELD_OFFSET offsetof
+#define FIELD_OFFSET  offsetof
 
-#define RTL_FIELD_SIZE(type, field) (sizeof(((type *)0)->field))
+#define RTL_FIELD_SIZE(type, field)  (sizeof(((type *)0)->field))
 
 #define RTL_SIZEOF_THROUGH_FIELD(type, field) \
     (FIELD_OFFSET(type, field) + RTL_FIELD_SIZE(type, field))
@@ -108,13 +107,13 @@ typedef struct _STRING
                 = { l, w1, w2, { b1, b2,  b3,  b4,  b5,  b6,  b7,  b8 } }
 
 #ifndef ARRAY_SIZE
-#define ARRAY_SIZE(x)   (sizeof(x) / sizeof(x[0]))
+#define ARRAY_SIZE(x)  (sizeof(x) / sizeof(x[0]))
 #endif
 
 #ifndef ANYSIZE_ARRAY
-#define ANYSIZE_ARRAY 1
+#define ANYSIZE_ARRAY  1
 #endif
 
 typedef int32_t NTSTATUS;
-#define NT_SUCCESS(Status) (((NTSTATUS)(Status)) >= 0)
+#define NT_SUCCESS(Status)  (((NTSTATUS)(Status)) >= 0)
 #include <Vmbus/NtStatus.h>

@@ -28,40 +28,39 @@ Environment:
 #include <Private/EfiNt.h>
 #include <Library/BdDebugLib.h>
 
-typedef LIST_ENTRY LIST_ENTRY64;
-typedef UINT8 BYTE;
-typedef char CCHAR;
-typedef UCHAR KIRQL;
-typedef ULONG LOGICAL;
+typedef LIST_ENTRY  LIST_ENTRY64;
+typedef UINT8       BYTE;
+typedef char        CCHAR;
+typedef UCHAR       KIRQL;
+typedef ULONG       LOGICAL;
 
-typedef struct _UNICODE_STRING
-{
-    UINT16 Length;
-    UINT16 MaximumLength;
-    CHAR16 *Buffer;
+typedef struct _UNICODE_STRING {
+  UINT16    Length;
+  UINT16    MaximumLength;
+  CHAR16    *Buffer;
 } UNICODE_STRING, *PUNICODE_STRING;
 
 #ifdef MDE_CPU_X64
-#include "X64/cpu.h"
+  #include "X64/cpu.h"
 #elif defined (MDE_CPU_X64)
-#include "AArch64/cpu.h"
+  #include "AArch64/cpu.h"
 #else
-#error unknown architecture
+  #error unknown architecture
 #endif
 #include "BdHelper.h"
 
-//#include "ntverp.h"
-#define VER_PRODUCTBUILD 9600
+// #include "ntverp.h"
+#define VER_PRODUCTBUILD  9600
 
-//#include "kdbgnet.h"
-#define KD_NET_KEY_SIZE_DWORDS 8
-#define KD_NET_KEY_SIZE (KD_NET_KEY_SIZE_DWORDS * sizeof(ULONG))
+// #include "kdbgnet.h"
+#define KD_NET_KEY_SIZE_DWORDS  8
+#define KD_NET_KEY_SIZE         (KD_NET_KEY_SIZE_DWORDS * sizeof(ULONG))
 
 //
 // Size of unloaded module array
 // Must match MI_UNLOADED_DRIVERS in ntos\mm\mi.h
 //
-#define BD_MAX_UNLOADED_MODULES 50
+#define BD_MAX_UNLOADED_MODULES  50
 
 //
 // Define message buffer size in bytes.
@@ -69,22 +68,22 @@ typedef struct _UNICODE_STRING
 // N.B. This must be 0 mod 8.
 //
 
-#define BD_MESSAGE_BUFFER_SIZE 4096
-#define BD_MAXIMUM_FILENAME_SIZE 1024
+#define BD_MESSAGE_BUFFER_SIZE    4096
+#define BD_MAXIMUM_FILENAME_SIZE  1024
 
 //
 // Define the maximum number of retries for packet sends.
 //
 
-#define MAXIMUM_RETRIES 20
+#define MAXIMUM_RETRIES  20
 
 //
 // Define packet waiting status codes.
 //
 
-#define BD_PACKET_RECEIVED 0
-#define BD_PACKET_TIMEOUT  1
-#define BD_PACKET_RESEND   2
+#define BD_PACKET_RECEIVED  0
+#define BD_PACKET_TIMEOUT   1
+#define BD_PACKET_RESEND    2
 
 //
 // Define break point table entry structure.
@@ -95,30 +94,27 @@ typedef struct _UNICODE_STRING
 #define BD_BREAKPOINT_SUSPENDED      0x4
 #define BD_BREAKPOINT_NEEDS_REPLACE  0x8
 
-typedef struct _BREAKPOINT_ENTRY
-{
-    ULONG              Flags;
-    ULONG64            Address;
-    BD_BREAKPOINT_TYPE Content;
+typedef struct _BREAKPOINT_ENTRY {
+  ULONG                 Flags;
+  ULONG64               Address;
+  BD_BREAKPOINT_TYPE    Content;
 } BREAKPOINT_ENTRY, *PBREAKPOINT_ENTRY;
 
 //
 // Maximum packet size.
 //
 
-#define LEGACY_PACKET_MAX_SIZE 4088
-
+#define LEGACY_PACKET_MAX_SIZE  4088
 
 //
 // KD file support.
 //
 
-#define TRANSFER_LENGTH 8192
-#define KD_MAX_REMOTE_FILES 16
+#define TRANSFER_LENGTH      8192
+#define KD_MAX_REMOTE_FILES  16
 
-typedef struct _KD_REMOTE_FILE
-{
-    ULONG64 RemoteHandle;
+typedef struct _KD_REMOTE_FILE {
+  ULONG64    RemoteHandle;
 } KD_REMOTE_FILE, *PKD_REMOTE_FILE;
 
 //
@@ -129,66 +125,61 @@ typedef struct _KD_REMOTE_FILE
 typedef
 UINT32
 (*PBD_RECEIVE_PACKET) (
-    __in UINT32 ExpectedPacketType,
-    __out_opt PSTRING MessageHeader,
-    __out_opt PSTRING MessageData,
-    __out_opt PUINT32 DataLength
-    );
+  __in UINT32        ExpectedPacketType,
+  __out_opt PSTRING  MessageHeader,
+  __out_opt PSTRING  MessageData,
+  __out_opt PUINT32  DataLength
+  );
 
 typedef
 VOID
 (*PBD_SEND_PACKET) (
-    __in UINT32 PacketType,
-    __in PSTRING MessageHeader,
-    __in_opt PSTRING MessageData
-    );
+  __in UINT32       PacketType,
+  __in PSTRING      MessageHeader,
+  __in_opt PSTRING  MessageData
+  );
 
-extern PBD_RECEIVE_PACKET BdReceivePacket;
-extern PBD_SEND_PACKET BdSendPacket;
+extern PBD_RECEIVE_PACKET  BdReceivePacket;
+extern PBD_SEND_PACKET     BdSendPacket;
 
 //
 // Define debug device connection parameters.
 //
 
-typedef enum
-{
-    BdNone,
-    BdSerial,
-    BdNet
+typedef enum {
+  BdNone,
+  BdSerial,
+  BdNet
 } BD_CONNECTION_TYPE;
 
-typedef struct _BD_CONNECTION_PARAMETERS
-{
-    BD_CONNECTION_TYPE Type;
+typedef struct _BD_CONNECTION_PARAMETERS {
+  BD_CONNECTION_TYPE    Type;
 
-    struct
-    {
-        ULONG AlternatePortNumber;
-        ULONG BaudRate;
-    } SerialPort;
+  struct {
+    ULONG    AlternatePortNumber;
+    ULONG    BaudRate;
+  } SerialPort;
 
-    struct
-    {
-        PVOID TransportHob;
-    } Net;
-
+  struct {
+    PVOID    TransportHob;
+  } Net;
 } BD_CONNECTION_PARAMETERS, *PBD_CONNECTION_PARAMETERS;
 
-extern BD_CONNECTION_TYPE BdDebuggerType;
+extern BD_CONNECTION_TYPE  BdDebuggerType;
 
 //
 // Define function prototypes.
 //
 
-#define PASS_KERNEL_LARGE_MAPPINGS 1
-#define DONT_FREE_LARGE_MAPPINGS 2
+#define PASS_KERNEL_LARGE_MAPPINGS  1
+#define DONT_FREE_LARGE_MAPPINGS    2
 
 // ----------------------------------------------------------------- Prototypes
 
 NTSTATUS
 BdInitialize (
-    _In_opt_ VOID *Hob
-    );
+  _In_opt_ VOID  *Hob
+  );
 
 /*++
 
@@ -210,8 +201,8 @@ Return Value:
 
 VOID
 BdStart (
-    VOID
-    );
+  VOID
+  );
 
 /*++
 
@@ -231,8 +222,8 @@ Return Value:
 
 VOID
 BdStop (
-    VOID
-    );
+  VOID
+  );
 
 /*++
 
@@ -254,11 +245,11 @@ Return Value:
 --*/
 
 VOID
-BdPatchIdt (
-    _Inout_bytecount_(IdtLength) PVOID Idt,
-    _In_    UINT32      IdtLength,
-    _In_    UINT16      CodeSegment
-    );
+  BdPatchIdt (
+              _Inout_bytecount_ (IdtLength) PVOID Idt,
+              _In_    UINT32      IdtLength,
+              _In_    UINT16      CodeSegment
+              );
 
 /*++
 
@@ -284,19 +275,19 @@ Return Value:
 
 UINT32
 BdPollBreakIn (
-    VOID
-    );
+  VOID
+  );
 
 VOID
 EFIAPI
-BdBreakPointWithStatus(
-    __in UINT32 Status
-    );
+BdBreakPointWithStatus (
+  __in UINT32  Status
+  );
 
 NTSTATUS
 BdArchInitialize (
-    VOID
-    );
+  VOID
+  );
 
 /*++
 
@@ -321,8 +312,8 @@ Return Value:
 
 VOID
 BdArchDestroy (
-    VOID
-    );
+  VOID
+  );
 
 /*++
 
@@ -343,8 +334,8 @@ Return Value:
 
 VOID
 BdArchStart (
-    VOID
-    );
+  VOID
+  );
 
 /*++
 
@@ -366,8 +357,8 @@ Return Value:
 
 VOID
 BdArchStop (
-    VOID
-    );
+  VOID
+  );
 
 /*++
 
@@ -393,8 +384,8 @@ Return Value:
 
 BOOLEAN
 BdDebuggerInitialized (
-    VOID
-    );
+  VOID
+  );
 
 /*++
 
@@ -414,45 +405,44 @@ Return Value:
 
 --*/
 
-
 //
 // Serial communication functions (comio.c)
 //
 
 VOID
 BdComCloseDebuggerDevice (
-    VOID
-    );
+  VOID
+  );
 
 NTSTATUS
 BdComConfigureDebuggerDevice (
-    __in PBD_CONNECTION_PARAMETERS Parameters
-    );
+  __in PBD_CONNECTION_PARAMETERS  Parameters
+  );
 
 NTSTATUS
 BdComGetConnectionParameters (
-    __out PBD_CONNECTION_PARAMETERS Parameters
-    );
+  __out PBD_CONNECTION_PARAMETERS  Parameters
+  );
 
 UINT32
 BdComReceivePacket (
-    __in UINT32 ExpectedPacketType,
-    __out_opt PSTRING MessageHeader,
-    __out_opt PSTRING MessageData,
-    __out_opt PUINT32 DataLength
-    );
+  __in UINT32        ExpectedPacketType,
+  __out_opt PSTRING  MessageHeader,
+  __out_opt PSTRING  MessageData,
+  __out_opt PUINT32  DataLength
+  );
 
 VOID
 BdComSendPacket (
-    __in UINT32 PacketType,
-    __in PSTRING MessageHeader,
-    __in_opt PSTRING MessageData
-    );
+  __in UINT32       PacketType,
+  __in PSTRING      MessageHeader,
+  __in_opt PSTRING  MessageData
+  );
 
 UINT64
-BdComSentReceivedPacketCount(
-    VOID
-    );
+BdComSentReceivedPacketCount (
+  VOID
+  );
 
 //
 // Network communication functions (netio.c).
@@ -460,28 +450,28 @@ BdComSentReceivedPacketCount(
 
 NTSTATUS
 BdNetConfigureDebuggerDevice (
-    __in PBD_CONNECTION_PARAMETERS Parameters
-    );
+  __in PBD_CONNECTION_PARAMETERS  Parameters
+  );
 
 UINT32
 BdNetReceivePacket (
-    __in UINT32 ExpectedPacketType,
-    __out_opt PSTRING MessageHeader,
-    __out_opt PSTRING MessageData,
-    __out_opt PUINT32 DataLength
-    );
+  __in UINT32        ExpectedPacketType,
+  __out_opt PSTRING  MessageHeader,
+  __out_opt PSTRING  MessageData,
+  __out_opt PUINT32  DataLength
+  );
 
 VOID
 BdNetSendPacket (
-    __in UINT32 PacketType,
-    __in PSTRING MessageHeader,
-    __in_opt PSTRING MessageData
-    );
+  __in UINT32       PacketType,
+  __in PSTRING      MessageHeader,
+  __in_opt PSTRING  MessageData
+  );
 
 UINT64
-BdNetSentReceivedPacketCount(
-    VOID
-    );
+BdNetSentReceivedPacketCount (
+  VOID
+  );
 
 //
 // Breakpoint functions (break.c).
@@ -489,49 +479,49 @@ BdNetSentReceivedPacketCount(
 
 UINT32
 BdAddBreakpoint (
-    UINT64 Address
-    );
+  UINT64  Address
+  );
 
 LOGICAL
 BdDeleteBreakpoint (
-    __in UINT32 Handle
-    );
+  __in UINT32  Handle
+  );
 
 LOGICAL
 BdDeleteBreakpointRange (
-    __in UINT64 Lower,
-    __in UINT64 Upper
-    );
+  __in UINT64  Lower,
+  __in UINT64  Upper
+  );
 
 VOID
 BdRestoreBreakpoint (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m
+  );
 
 VOID
 BdWriteBreakpoint (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m
+  );
 
 VOID
 BdSuspendBreakpoint (
-    UINT32 Handle
-    );
+  UINT32  Handle
+  );
 
 VOID
 BdSuspendAllBreakpoints (
-    VOID
-    );
+  VOID
+  );
 
 LOGICAL
 BdLowRestoreBreakpoint (
-    __in UINT32 Index
-    );
+  __in UINT32  Index
+  );
 
 VOID
 BdRestoreAllBreakpoints (
-    VOID
-    );
+  VOID
+  );
 
 //
 // Memory check functions (check.c)
@@ -539,20 +529,20 @@ BdRestoreAllBreakpoints (
 
 BOOL
 BdReadCheck (
-    UINT_PTR Address,
-    size_t Size
-    );
+  UINT_PTR  Address,
+  size_t    Size
+  );
 
 BOOL
 BdWriteCheck (
-    UINT_PTR Address,
-    size_t Size
-    );
+  UINT_PTR  Address,
+  size_t    Size
+  );
 
 PVOID
 BdTranslatePhysicalAddress (
-    __in PHYSICAL_ADDRESS Address
-    );
+  __in PHYSICAL_ADDRESS  Address
+  );
 
 //
 // State change message functions (message.c)
@@ -560,18 +550,18 @@ BdTranslatePhysicalAddress (
 
 LOGICAL
 BdReportExceptionStateChange (
-    __in PEXCEPTION_RECORD ExceptionRecord,
-    __inout PCONTEXT ContextRecord,
-    __in BOOLEAN FirstChance
-    );
+  __in PEXCEPTION_RECORD  ExceptionRecord,
+  __inout PCONTEXT        ContextRecord,
+  __in BOOLEAN            FirstChance
+  );
 
 LOGICAL
 BdReportLoadSymbolsStateChange (
-    __in PSTRING PathName,
-    __in PKD_SYMBOLS_INFO SymbolInfo,
-    __in LOGICAL UnloadSymbols,
-    __inout PCONTEXT ContextRecord
-    );
+  __in PSTRING           PathName,
+  __in PKD_SYMBOLS_INFO  SymbolInfo,
+  __in LOGICAL           UnloadSymbols,
+  __inout PCONTEXT       ContextRecord
+  );
 
 //
 // Platform independent debugger APIs (xxapi.c)
@@ -579,89 +569,89 @@ BdReportLoadSymbolsStateChange (
 
 VOID
 BdGetVersion (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m
+  );
 
 VOID
 BdRestoreBreakPointEx (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  );
 
 NTSTATUS
 BdWriteBreakPointEx (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  );
 
 VOID
 BdReadPhysicalMemory (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData
+  );
 
 VOID
 BdWritePhysicalMemory (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  );
 
 VOID
 BdReadVirtualMemory (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData
+  );
 
 VOID
 BdWriteVirtualMemory (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  );
 
 VOID
 BdGetContext (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData,
-    __in PCONTEXT Context
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData,
+  __in PCONTEXT                   Context
+  );
 
 VOID
 BdGetContextEx (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData,
-    __in PCONTEXT Context
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData,
+  __in PCONTEXT                   Context
+  );
 
 VOID
 BdSetContext (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData,
-    __out PCONTEXT Context
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData,
+  __out PCONTEXT                  Context
+  );
 
 VOID
 BdSetContextEx (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData,
-    __out PCONTEXT Context
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData,
+  __out PCONTEXT                  Context
+  );
 
 //
 // Move memory functions (move.c)
 //
 size_t
 BdMoveMemory (
-    void volatile * volatile Destination,
-    void volatile const * volatile Source,
-    size_t Length
-    );
+  void volatile *volatile        Destination,
+  void volatile const *volatile  Source,
+  size_t                         Length
+  );
 
 VOID
 BdCopyMemory (
-    void volatile * volatile Destination,
-    void volatile const * volatile Source,
-    size_t Length
-    );
+  void volatile *volatile        Destination,
+  void volatile const *volatile  Source,
+  size_t                         Length
+  );
 
 //
 // CPU specific interfaces (cpuapi.c)
@@ -669,57 +659,57 @@ BdCopyMemory (
 
 VOID
 BdSetContextState (
-    __in PDBGKD_ANY_WAIT_STATE_CHANGE WaitStateChange,
-    __in PCONTEXT ContextRecord
-    );
+  __in PDBGKD_ANY_WAIT_STATE_CHANGE  WaitStateChange,
+  __in PCONTEXT                      ContextRecord
+  );
 
 VOID
 BdGetStateChange (
-    __in PDBGKD_MANIPULATE_STATE64 ManipulateState,
-    __in PCONTEXT ContextRecord
-    );
+  __in PDBGKD_MANIPULATE_STATE64  ManipulateState,
+  __in PCONTEXT                   ContextRecord
+  );
 
 VOID
 BdSetStateChange (
-    __in PDBGKD_ANY_WAIT_STATE_CHANGE WaitStateChange,
-    __in PCONTEXT ContextRecord
-    );
+  __in PDBGKD_ANY_WAIT_STATE_CHANGE  WaitStateChange,
+  __in PCONTEXT                      ContextRecord
+  );
 
 VOID
 BdReadControlSpace (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData
+  );
 
 VOID
 BdWriteControlSpace (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  );
 
 VOID
 BdReadIoSpace (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m
+  );
 
 VOID
 BdWriteIoSpace (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m
+  );
 
 VOID
 BdReadMachineSpecificRegister (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData,
-    __in PCONTEXT Context
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData,
+  __in PCONTEXT                   Context
+  );
 
 VOID
 BdWriteMachineSpecificRegister (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData,
-    __in PCONTEXT Context
-    );
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData,
+  __in PCONTEXT                   Context
+  );
 
 //
 // CPU specific trap routines.
@@ -727,108 +717,108 @@ BdWriteMachineSpecificRegister (
 
 VOID
 BdInstallTrapVectors (
-    VOID
-    );
+  VOID
+  );
 
 VOID
-BdUnhandledException(
-    VOID
-    );
+BdUnhandledException (
+  VOID
+  );
 
 VOID
-BdDivideError(
-    VOID
-    );
+BdDivideError (
+  VOID
+  );
 
 VOID
-BdDebugTrapOrFault(
-    VOID
-    );
+BdDebugTrapOrFault (
+  VOID
+  );
 
 VOID
-BdNmiInterrupt(
-    VOID
-    );
+BdNmiInterrupt (
+  VOID
+  );
 
 VOID
-BdBreakpointTrap(
-    VOID
-    );
+BdBreakpointTrap (
+  VOID
+  );
 
 VOID
-BdOverflowTrap(
-    VOID
-    );
+BdOverflowTrap (
+  VOID
+  );
 
 VOID
-BdBoundFault(
-    VOID
-    );
+BdBoundFault (
+  VOID
+  );
 
 VOID
-BdInvalidOpcodeFault(
-    VOID
-    );
+BdInvalidOpcodeFault (
+  VOID
+  );
 
 VOID
-BdNpxNotAvailableFault(
-    VOID
-);
+BdNpxNotAvailableFault (
+  VOID
+  );
 
 VOID
-BdGeneralProtectionFault(
-    VOID
-    );
+BdGeneralProtectionFault (
+  VOID
+  );
 
 VOID
-BdPageFault(
-    VOID
-    );
+BdPageFault (
+  VOID
+  );
 
 VOID
-BdFloatingPointFault(
-    VOID
-    );
+BdFloatingPointFault (
+  VOID
+  );
 
 VOID
-BdFastFailTrap(
-    VOID
-    );
+BdFastFailTrap (
+  VOID
+  );
 
 VOID
-BdAssertionFailureTrap(
-    VOID
-    );
+BdAssertionFailureTrap (
+  VOID
+  );
 
 VOID
-BdDebugServiceTrap(
-    VOID
-    );
+BdDebugServiceTrap (
+  VOID
+  );
 
 VOID
-BdAlignmentFault(
-    VOID
-    );
+BdAlignmentFault (
+  VOID
+  );
 
 VOID
-BdMachineCheckAbort(
-    VOID
-    );
+BdMachineCheckAbort (
+  VOID
+  );
 
 VOID
-BdXmmException(
-    VOID
-    );
+BdXmmException (
+  VOID
+  );
 
 VOID
-BdDoubleFault(
-    VOID
-    );
+BdDoubleFault (
+  VOID
+  );
 
 VOID
-BdInvalidTss(
-    VOID
-    );
+BdInvalidTss (
+  VOID
+  );
 
 //
 // Print and prompt functions (dbgio.c)
@@ -836,14 +826,14 @@ BdInvalidTss(
 
 LOGICAL
 BdPrintString (
-    __in PSTRING Output
-    );
+  __in PSTRING  Output
+  );
 
 LOGICAL
 BdPromptString (
-    __in PSTRING Output,
-    __inout PSTRING Input
-    );
+  __in PSTRING     Output,
+  __inout PSTRING  Input
+  );
 
 //
 // image.c defines.
@@ -852,10 +842,10 @@ BdPromptString (
 typedef LIST_ENTRY *PLIST_ENTRY;
 
 VOID
-BdImageNotification(
-    _In_        PLDR_DATA_TABLE_ENTRY   Image,
-    _In_        UINT8                   Operation
-    );
+BdImageNotification (
+  _In_        PLDR_DATA_TABLE_ENTRY  Image,
+  _In_        UINT8                  Operation
+  );
 
 //
 // Processor state functions (copied from ke).
@@ -864,20 +854,20 @@ BdImageNotification(
 VOID
 EFIAPI
 KiRestoreProcessorControlState (
-    __in PKPROCESSOR_STATE ProcessorState
-    );
+  __in PKPROCESSOR_STATE  ProcessorState
+  );
 
 VOID
 EFIAPI
 KiSaveProcessorControlState (
-    __in PKPROCESSOR_STATE ProcessorState
-    );
+  __in PKPROCESSOR_STATE  ProcessorState
+  );
 
 VOID
 EFIAPI
 EfiCaptureContext (
-    __out PCONTEXT ContextRecord
-    );
+  __out PCONTEXT  ContextRecord
+  );
 
 //
 // Define debug routine prototypes.
@@ -886,73 +876,73 @@ EfiCaptureContext (
 typedef
 LOGICAL
 (*PBD_DEBUG_ROUTINE) (
-    __in PEXCEPTION_RECORD ExceptionRecord,
-    __in PKEXCEPTION_FRAME ExceptionFrame,
-    __in PKTRAP_FRAME TrapFrame
-    );
+  __in PEXCEPTION_RECORD  ExceptionRecord,
+  __in PKEXCEPTION_FRAME  ExceptionFrame,
+  __in PKTRAP_FRAME       TrapFrame
+  );
 
 VOID
 EFIAPI
 EfiDispatchException (
-    _In_    PEXCEPTION_RECORD   ExceptionRecord,
-    _In_    PKEXCEPTION_FRAME   ExceptionFrame,
-    _In_    PKTRAP_FRAME        TrapFrame
-    );
+  _In_    PEXCEPTION_RECORD  ExceptionRecord,
+  _In_    PKEXCEPTION_FRAME  ExceptionFrame,
+  _In_    PKTRAP_FRAME       TrapFrame
+  );
 
 LOGICAL
 BdDispatchException (
-    _In_    PEXCEPTION_RECORD   ExceptionRecord,
-    _In_    PKEXCEPTION_FRAME   ExceptionFrame,
-    _In_    PKTRAP_FRAME        TrapFrame
-    );
+  _In_    PEXCEPTION_RECORD  ExceptionRecord,
+  _In_    PKEXCEPTION_FRAME  ExceptionFrame,
+  _In_    PKTRAP_FRAME       TrapFrame
+  );
 
 LOGICAL
 BdDispatchStub (
-    _In_    PEXCEPTION_RECORD   ExceptionRecord,
-    _In_    PKEXCEPTION_FRAME   ExceptionFrame,
-    _In_    PKTRAP_FRAME        TrapFrame
-    );
+  _In_    PEXCEPTION_RECORD  ExceptionRecord,
+  _In_    PKEXCEPTION_FRAME  ExceptionFrame,
+  _In_    PKTRAP_FRAME       TrapFrame
+  );
 
 VOID
 BdRestoreKframe (
-    _Inout_ PKTRAP_FRAME        TrapFrame,
-    _Inout_ PKEXCEPTION_FRAME   ExceptionFrame,
-    _In_    PCONTEXT            ContextRecord
-    );
+  _Inout_ PKTRAP_FRAME       TrapFrame,
+  _Inout_ PKEXCEPTION_FRAME  ExceptionFrame,
+  _In_    PCONTEXT           ContextRecord
+  );
 
 VOID
 BdSaveKframe (
-    _In_    PKTRAP_FRAME        TrapFrame,
-    _In_    PKEXCEPTION_FRAME   ExceptionFrame,
-    _Inout_ PCONTEXT            ContextRecord
-    );
+  _In_    PKTRAP_FRAME       TrapFrame,
+  _In_    PKEXCEPTION_FRAME  ExceptionFrame,
+  _Inout_ PCONTEXT           ContextRecord
+  );
 
-extern LOGICAL BdArchBlockDebuggerOperation;
-extern BD_BREAKPOINT_TYPE BdBreakpointInstruction;
-extern BREAKPOINT_ENTRY BdBreakpointTable[];
-extern LOGICAL BdControlCPending;
-extern LOGICAL BdControlCPressed;
-extern volatile UINT32 BdDebuggerNotPresent;
-extern PBD_DEBUG_ROUTINE BdDebugRoutine;
-extern UINT64 BdMessageBuffer[];
-extern UINT32 BdNextPacketIdToSend;
-extern UINT32 BdNumberRetries;
-extern UINT32 BdPacketIdExpected;
-extern KPCR BdPcr;
-extern PKPRCB BdPrcb;
-extern UINT32 BdRetryCount;
-extern const UINT32 NtBuildNumber;
-extern LIST_ENTRY BdModuleList;
-extern UINT32 BdModuleListCount;
-extern volatile UINT32 BdDebugPrintGlobalMask;
-extern PLDR_DATA_TABLE_ENTRY BdModuleDataTableEntry;
-extern KDDEBUGGER_DATA64 BdDebuggerDataBlock;
-extern LIST_ENTRY BdDebuggerDataListHead;
-extern BOOLEAN BdSubsystemInitialized;
-extern BOOLEAN BdSubsystemEnabled;
-extern BOOLEAN BdpContextSent;
-extern EFI_UNLOADED_MODULE BdUnloadedModules[];
-extern ULONG BdLastUnloadedModule;
+extern LOGICAL                BdArchBlockDebuggerOperation;
+extern BD_BREAKPOINT_TYPE     BdBreakpointInstruction;
+extern BREAKPOINT_ENTRY       BdBreakpointTable[];
+extern LOGICAL                BdControlCPending;
+extern LOGICAL                BdControlCPressed;
+extern volatile UINT32        BdDebuggerNotPresent;
+extern PBD_DEBUG_ROUTINE      BdDebugRoutine;
+extern UINT64                 BdMessageBuffer[];
+extern UINT32                 BdNextPacketIdToSend;
+extern UINT32                 BdNumberRetries;
+extern UINT32                 BdPacketIdExpected;
+extern KPCR                   BdPcr;
+extern PKPRCB                 BdPrcb;
+extern UINT32                 BdRetryCount;
+extern const UINT32           NtBuildNumber;
+extern LIST_ENTRY             BdModuleList;
+extern UINT32                 BdModuleListCount;
+extern volatile UINT32        BdDebugPrintGlobalMask;
+extern PLDR_DATA_TABLE_ENTRY  BdModuleDataTableEntry;
+extern KDDEBUGGER_DATA64      BdDebuggerDataBlock;
+extern LIST_ENTRY             BdDebuggerDataListHead;
+extern BOOLEAN                BdSubsystemInitialized;
+extern BOOLEAN                BdSubsystemEnabled;
+extern BOOLEAN                BdpContextSent;
+extern EFI_UNLOADED_MODULE    BdUnloadedModules[];
+extern ULONG                  BdLastUnloadedModule;
 
 VOID
 BdSerialPrint (
@@ -962,6 +952,6 @@ BdSerialPrint (
 
 VOID
 BlArchSweepIcacheRange (
-  __in PVOID BaseAddress,
-  __in SIZE_T Length
+  __in PVOID   BaseAddress,
+  __in SIZE_T  Length
   );

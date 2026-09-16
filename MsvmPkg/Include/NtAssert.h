@@ -7,4 +7,7 @@
 // This is anathema to its usual use.
 // Usually it is inline, preserves all context, uses __annotation to find parameters in pdb.
 
-void NtAssert(void);
+void
+NtAssert (
+  void
+  );

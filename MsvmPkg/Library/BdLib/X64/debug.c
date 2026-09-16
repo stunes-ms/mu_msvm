@@ -32,20 +32,21 @@ Environment:
 #include <IsolationTypes.h>
 #include "CrashDump.h"
 
-BD_DEBUG_TABLE BdDebugTable =
+BD_DEBUG_TABLE  BdDebugTable =
 {
-    BdPollBreakIn,
-    BdBreakPointWithStatus,
-    &BdDebugPrintGlobalMask,
-    &BdDebuggerNotPresent
+  BdPollBreakIn,
+  BdBreakPointWithStatus,
+  &BdDebugPrintGlobalMask,
+  &BdDebuggerNotPresent
 };
 
-BOOLEAN mWatchdogActive;
+BOOLEAN  mWatchdogActive;
 
 NTSTATUS
 BdArchInitialize (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -67,106 +68,110 @@ Return Value:
 
 --*/
 {
-    BOOLEAN hardwareIsolated = FALSE;
+  BOOLEAN  hardwareIsolated = FALSE;
 
-    BdSerialPrint(">>> %a\n", __func__);
-    //
-    // Allocate the boot debugger PCR.
-    //
+  BdSerialPrint (">>> %a\n", __func__);
+  //
+  // Allocate the boot debugger PCR.
+  //
 
-    BdPrcb = &BdPcr.Prcb;
+  BdPrcb = &BdPcr.Prcb;
 
-    //
-    // Determine whether the watchdog is active.  It is always active except
-    // on platforms that enable hardware isolation with no paravisor.
-    //
+  //
+  // Determine whether the watchdog is active.  It is always active except
+  // on platforms that enable hardware isolation with no paravisor.
+  //
 
-#if defined(MDE_CPU_X64)
+ #if defined (MDE_CPU_X64)
 
-    //
-    // Since boot services have not yet been initialized, PCD values are not
-    // accessible, and the determination of isolation status must be done
-    // through CPUID.
-    //
+  //
+  // Since boot services have not yet been initialized, PCD values are not
+  // accessible, and the determination of isolation status must be done
+  // through CPUID.
+  //
 
-    {
-        HV_CPUID_RESULT cpuidResult;
+  {
+    HV_CPUID_RESULT  cpuidResult;
 
-        AsmCpuid(HvCpuIdFunctionVersionAndFeatures,
-                 &cpuidResult.Eax,
-                 &cpuidResult.Ebx,
-                 &cpuidResult.Ecx,
-                 &cpuidResult.Edx);
+    AsmCpuid (
+      HvCpuIdFunctionVersionAndFeatures,
+      &cpuidResult.Eax,
+      &cpuidResult.Ebx,
+      &cpuidResult.Ecx,
+      &cpuidResult.Edx
+      );
 
-        if (cpuidResult.VersionAndFeatures.HypervisorPresent)
-        {
-            AsmCpuid(HvCpuIdFunctionHvInterface,
-                     &cpuidResult.Eax,
-                     &cpuidResult.Ebx,
-                     &cpuidResult.Ecx,
-                     &cpuidResult.Edx);
+    if (cpuidResult.VersionAndFeatures.HypervisorPresent) {
+      AsmCpuid (
+        HvCpuIdFunctionHvInterface,
+        &cpuidResult.Eax,
+        &cpuidResult.Ebx,
+        &cpuidResult.Ecx,
+        &cpuidResult.Edx
+        );
 
-            if (cpuidResult.HvInterface.Interface == HvMicrosoftHypervisorInterface)
-            {
-                AsmCpuid(HvCpuIdFunctionMsHvFeatures,
-                         &cpuidResult.Eax,
-                         &cpuidResult.Ebx,
-                         &cpuidResult.Ecx,
-                         &cpuidResult.Edx);
+      if (cpuidResult.HvInterface.Interface == HvMicrosoftHypervisorInterface) {
+        AsmCpuid (
+          HvCpuIdFunctionMsHvFeatures,
+          &cpuidResult.Eax,
+          &cpuidResult.Ebx,
+          &cpuidResult.Ecx,
+          &cpuidResult.Edx
+          );
 
-                if (cpuidResult.MsHvFeatures.PartitionPrivileges.Isolation)
-                {
-                    AsmCpuid(HvCpuidFunctionMsHvIsolationConfiguration,
-                             &cpuidResult.Eax,
-                             &cpuidResult.Ebx,
-                             &cpuidResult.Ecx,
-                             &cpuidResult.Edx);
+        if (cpuidResult.MsHvFeatures.PartitionPrivileges.Isolation) {
+          AsmCpuid (
+            HvCpuidFunctionMsHvIsolationConfiguration,
+            &cpuidResult.Eax,
+            &cpuidResult.Ebx,
+            &cpuidResult.Ecx,
+            &cpuidResult.Edx
+            );
 
-                    if ((cpuidResult.MsHvIsolationConfiguration.IsolationType >= HV_PARTITION_ISOLATION_TYPE_SNP) &&
-                        !cpuidResult.MsHvIsolationConfiguration.ParavisorPresent)
-                    {
-                        hardwareIsolated = TRUE;
-                    }
-                }
-            }
+          if ((cpuidResult.MsHvIsolationConfiguration.IsolationType >= HV_PARTITION_ISOLATION_TYPE_SNP) &&
+              !cpuidResult.MsHvIsolationConfiguration.ParavisorPresent)
+          {
+            hardwareIsolated = TRUE;
+          }
         }
+      }
     }
+  }
 
-#endif
+ #endif
 
-    if (!hardwareIsolated)
-    {
-        mWatchdogActive = TRUE;
-    }
+  if (!hardwareIsolated) {
+    mWatchdogActive = TRUE;
+  }
 
-    //
-    // Install the boot debugger trap handlers.  Each boot application has a
-    // private IDT, implying that only this application is affected when the
-    // handlers are installed.  This allows trap handlers safely reside in the
-    // IDT for the life of this boot application (even across debugger
-    // connection start and stop operations) after being installed once during
-    // library initialization.  Restricted to this private IDT, these handlers
-    // can have no impact on other applications that may be started without
-    // debugging enabled.
-    //
+  //
+  // Install the boot debugger trap handlers.  Each boot application has a
+  // private IDT, implying that only this application is affected when the
+  // handlers are installed.  This allows trap handlers safely reside in the
+  // IDT for the life of this boot application (even across debugger
+  // connection start and stop operations) after being installed once during
+  // library initialization.  Restricted to this private IDT, these handlers
+  // can have no impact on other applications that may be started without
+  // debugging enabled.
+  //
 
-    BdInstallTrapVectors();
+  BdInstallTrapVectors ();
 
-    //
-    // With the trap handlers installed, the boot debugger is prepared to
-    // initiate a debugger connection at any time.
-    //
+  //
+  // With the trap handlers installed, the boot debugger is prepared to
+  // initiate a debugger connection at any time.
+  //
 
-    BdArchBlockDebuggerOperation = FALSE;
-    BdSerialPrint("<<< %a\n", __func__);
-    return STATUS_SUCCESS;
+  BdArchBlockDebuggerOperation = FALSE;
+  BdSerialPrint ("<<< %a\n", __func__);
+  return STATUS_SUCCESS;
 }
-
 
 VOID
 BdArchDestroy (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -185,15 +190,15 @@ Return Value:
 
 --*/
 {
-    BdArchBlockDebuggerOperation = TRUE;
-    return;
+  BdArchBlockDebuggerOperation = TRUE;
+  return;
 }
-
 
 VOID
 BdArchStart (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -216,24 +221,24 @@ Return Value:
 
 --*/
 {
-    //
-    // If the EFI debugger is enabled, then EFI debugger's trap handlers
-    // should be installed. Otherwise, default library trap handlers should be
-    // installed.
-    //
+  //
+  // If the EFI debugger is enabled, then EFI debugger's trap handlers
+  // should be installed. Otherwise, default library trap handlers should be
+  // installed.
+  //
 
-    if (BdDebuggerInitialized() != FALSE)
-    {
-        BdInstallTrapVectors();
-    }
+  if (BdDebuggerInitialized () != FALSE) {
+    BdInstallTrapVectors ();
+  }
 
-    return;
+  return;
 }
 
 VOID
 BdArchStop (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -253,170 +258,162 @@ Return Value:
 
 --*/
 {
-    return;
+  return;
 }
 
 LOGICAL
-BdDispatchDebugException(
-    _In_ PEXCEPTION_RECORD ExceptionRecord,
-    _In_ PKEXCEPTION_FRAME ExceptionFrame,
-    _In_ PKTRAP_FRAME TrapFrame,
-    _In_ PCONTEXT ContextRecord
-    )
+BdDispatchDebugException (
+  _In_ PEXCEPTION_RECORD  ExceptionRecord,
+  _In_ PKEXCEPTION_FRAME  ExceptionFrame,
+  _In_ PKTRAP_FRAME       TrapFrame,
+  _In_ PCONTEXT           ContextRecord
+  )
 {
-    STRING  Input;
-    UINT64  OldRip;
-    STRING  Output;
-    LOGICAL BoolRet;
-    LOGICAL Handled = FALSE;
-    BOOLEAN UnloadSymbols;
+  STRING   Input;
+  UINT64   OldRip;
+  STRING   Output;
+  LOGICAL  BoolRet;
+  LOGICAL  Handled = FALSE;
+  BOOLEAN  UnloadSymbols;
 
+  //
+  // Print, Prompt, Load symbols, Unload symbols, are all special
+  // cases of STATUS_BREAKPOINT.
+  //
+
+  UnloadSymbols = FALSE;
+
+  switch (ExceptionRecord->ExceptionInformation[0]) {
     //
-    // Print, Prompt, Load symbols, Unload symbols, are all special
-    // cases of STATUS_BREAKPOINT.
+    // Print a debug string.
     //
-
-    UnloadSymbols = FALSE;
-
-    switch (ExceptionRecord->ExceptionInformation[0])
-    {
-        //
-        // Print a debug string.
-        //
-        // Arguments:
-        //
-        //     rcx - Supplies a pointer to an output string buffer.
-        //     dx - Supplies the length of the output string buffer.
-        //     r8d - Supplies the calling component's filter.
-        //     r9d - Supplies the output filter level.
-        //
+    // Arguments:
+    //
+    //     rcx - Supplies a pointer to an output string buffer.
+    //     dx - Supplies the length of the output string buffer.
+    //     r8d - Supplies the calling component's filter.
+    //     r9d - Supplies the output filter level.
+    //
 
     case BREAKPOINT_PRINT:
-        Output.Buffer = (PCHAR)TrapFrame->Rcx;
-        Output.Length = (USHORT)TrapFrame->Rdx;
-        if (BdDebuggerNotPresent == FALSE)
-        {
-            BoolRet = BdPrintString(&Output);
+      Output.Buffer = (PCHAR)TrapFrame->Rcx;
+      Output.Length = (USHORT)TrapFrame->Rdx;
+      if (BdDebuggerNotPresent == FALSE) {
+        BoolRet = BdPrintString (&Output);
 
-            if (BoolRet == FALSE)
-            {
-                TrapFrame->Rax = (UINT64) STATUS_SUCCESS;
-            }
-            else
-            {
-                TrapFrame->Rax = (UINT64) STATUS_BREAKPOINT;
-            }
+        if (BoolRet == FALSE) {
+          TrapFrame->Rax = (UINT64)STATUS_SUCCESS;
+        } else {
+          TrapFrame->Rax = (UINT64)STATUS_BREAKPOINT;
         }
-        else
-        {
-            TrapFrame->Rax = (UINT64) STATUS_DEVICE_NOT_CONNECTED;
-        }
+      } else {
+        TrapFrame->Rax = (UINT64)STATUS_DEVICE_NOT_CONNECTED;
+      }
 
-        TrapFrame->Rip += 1;
-        Handled = TRUE;
-        break;
+      TrapFrame->Rip += 1;
+      Handled         = TRUE;
+      break;
 
-        //
-        // Print a debug prompt string, then input a string.
-        //
-        // Arguments:
-        //
-        //     rcx - Supplies a pointer to an output string buffer.
-        //     dx - Supplies the length of the output string buffer.
-        //     r8 - Supplies a pointer to an input string buffer.
-        //     r9w - Supplies the length of the input string bufffer.
-        //
+    //
+    // Print a debug prompt string, then input a string.
+    //
+    // Arguments:
+    //
+    //     rcx - Supplies a pointer to an output string buffer.
+    //     dx - Supplies the length of the output string buffer.
+    //     r8 - Supplies a pointer to an input string buffer.
+    //     r9w - Supplies the length of the input string bufffer.
+    //
 
     case BREAKPOINT_PROMPT:
-        {
-            Output.Buffer = (PCHAR)TrapFrame->Rcx;
-            Output.Length = (USHORT)TrapFrame->Rdx;
-            Input.Buffer = (PCHAR)TrapFrame->R8;
-            Input.Length = (USHORT)TrapFrame->R9;
+    {
+      Output.Buffer = (PCHAR)TrapFrame->Rcx;
+      Output.Length = (USHORT)TrapFrame->Rdx;
+      Input.Buffer  = (PCHAR)TrapFrame->R8;
+      Input.Length  = (USHORT)TrapFrame->R9;
 
-            //
-            // Continue to prompt until no breakin is seen.
-            //
-            do
-            {
-                BoolRet = BdPromptString(&Output, &Input);
-            } while (BoolRet != FALSE);
+      //
+      // Continue to prompt until no breakin is seen.
+      //
+      do {
+        BoolRet = BdPromptString (&Output, &Input);
+      } while (BoolRet != FALSE);
 
-            TrapFrame->Rax = Input.Length;
-            TrapFrame->Rip += 1;
-            Handled = TRUE;
-            break;
-        }
-        //
-        // Load the symbolic information for an image.
-        //
-        // Arguments:
-        //
-        //    rcx - Supplies a pointer to a filename string descriptor.
-        //    rdx - Supplies the base address of the image.
-        //
+      TrapFrame->Rax  = Input.Length;
+      TrapFrame->Rip += 1;
+      Handled         = TRUE;
+      break;
+    }
+    //
+    // Load the symbolic information for an image.
+    //
+    // Arguments:
+    //
+    //    rcx - Supplies a pointer to a filename string descriptor.
+    //    rdx - Supplies the base address of the image.
+    //
 
     case BREAKPOINT_UNLOAD_SYMBOLS:
-        UnloadSymbols = TRUE;
+      UnloadSymbols = TRUE;
 
-        //
-        // Fall through
-        //
+    //
+    // Fall through
+    //
 
     case BREAKPOINT_LOAD_SYMBOLS:
-        BdSaveKframe(TrapFrame, ExceptionFrame, ContextRecord);
-        OldRip = ContextRecord->Rip;
-        if (BdDebuggerNotPresent == FALSE)
-        {
-            BdReportLoadSymbolsStateChange((PSTRING)TrapFrame->Rcx,
-                                              (PKD_SYMBOLS_INFO)TrapFrame->Rdx,
-                                              UnloadSymbols,
-                                              ContextRecord);
-        }
+      BdSaveKframe (TrapFrame, ExceptionFrame, ContextRecord);
+      OldRip = ContextRecord->Rip;
+      if (BdDebuggerNotPresent == FALSE) {
+        BdReportLoadSymbolsStateChange (
+          (PSTRING)TrapFrame->Rcx,
+          (PKD_SYMBOLS_INFO)TrapFrame->Rdx,
+          UnloadSymbols,
+          ContextRecord
+          );
+      }
 
-        //
-        // If the kernel debugger did not update RIP, then increment
-        // past the breakpoint instruction.
-        //
+      //
+      // If the kernel debugger did not update RIP, then increment
+      // past the breakpoint instruction.
+      //
 
-        if (ContextRecord->Rip == OldRip)
-        {
-            ContextRecord->Rip += 1;
-        }
+      if (ContextRecord->Rip == OldRip) {
+        ContextRecord->Rip += 1;
+      }
 
-        BdRestoreKframe(TrapFrame, ExceptionFrame, ContextRecord);
-        Handled = TRUE;
-        break;
+      BdRestoreKframe (TrapFrame, ExceptionFrame, ContextRecord);
+      Handled = TRUE;
+      break;
 
-        //
-        // Return the KD debugger table for faster debugger access.
-        //
+    //
+    // Return the KD debugger table for faster debugger access.
+    //
 
     case BREAKPOINT_GET_TABLE:
-        TrapFrame->Rax = (UINT64)&BdDebugTable;
-        TrapFrame->Rip += 1;
-        Handled = TRUE;
-        break;
+      TrapFrame->Rax  = (UINT64)&BdDebugTable;
+      TrapFrame->Rip += 1;
+      Handled         = TRUE;
+      break;
 
-        //
-        // Unknown command.
-        //
+    //
+    // Unknown command.
+    //
 
     default:
-        Handled = FALSE;
-        break;
-    }
+      Handled = FALSE;
+      break;
+  }
 
-    return Handled;
+  return Handled;
 }
-
 
 LOGICAL
 BdDispatchException (
-    _In_    PEXCEPTION_RECORD   ExceptionRecord,
-    _In_    PKEXCEPTION_FRAME   ExceptionFrame,
-    _In_    PKTRAP_FRAME        TrapFrame
-    )
+  _In_    PEXCEPTION_RECORD  ExceptionRecord,
+  _In_    PKEXCEPTION_FRAME  ExceptionFrame,
+  _In_    PKTRAP_FRAME       TrapFrame
+  )
+
 /*++
 
 Routine Description:
@@ -441,46 +438,43 @@ Return Value:
 
 --*/
 {
-    PCONTEXT ContextRecord;
-    LOGICAL Handled = FALSE;
-    BOOLEAN FirstChance = TRUE;
-    BOOLEAN watchdogState = FALSE;
+  PCONTEXT  ContextRecord;
+  LOGICAL   Handled       = FALSE;
+  BOOLEAN   FirstChance   = TRUE;
+  BOOLEAN   watchdogState = FALSE;
 
-    //
-    // Defer to the stub handler if the debugger is not initialized.
-    //
-    if (!BdSubsystemInitialized)
-    {
-        return BdDispatchStub(ExceptionRecord, ExceptionFrame, TrapFrame);
-    }
+  //
+  // Defer to the stub handler if the debugger is not initialized.
+  //
+  if (!BdSubsystemInitialized) {
+    return BdDispatchStub (ExceptionRecord, ExceptionFrame, TrapFrame);
+  }
 
-    //
-    // Set address of context record and set context flags.
-    //
+  //
+  // Set address of context record and set context flags.
+  //
 
-    ContextRecord = &BdPrcb->ProcessorState.ContextFrame;
-    ContextRecord->ContextFlags = CONTEXT_FULL | CONTEXT_DEBUG_REGISTERS;
+  ContextRecord               = &BdPrcb->ProcessorState.ContextFrame;
+  ContextRecord->ContextFlags = CONTEXT_FULL | CONTEXT_DEBUG_REGISTERS;
 
-    //
-    // Suspend the watchdog while handling debug events
-    // Even simple debug events, like symbol loading,
-    // can wait in the debugger if there was a pending break-in
-    //
-    if (mWatchdogActive)
-    {
-        watchdogState = WatchdogSuspend();
-    }
+  //
+  // Suspend the watchdog while handling debug events
+  // Even simple debug events, like symbol loading,
+  // can wait in the debugger if there was a pending break-in
+  //
+  if (mWatchdogActive) {
+    watchdogState = WatchdogSuspend ();
+  }
 
-    //
-    // Dispatch based on exception code
-    // This will determine what action is needed for exception,
-    // if it is continuable and first vs. second chance.
-    //
-    switch (ExceptionRecord->ExceptionCode)
-    {
+  //
+  // Dispatch based on exception code
+  // This will determine what action is needed for exception,
+  // if it is continuable and first vs. second chance.
+  //
+  switch (ExceptionRecord->ExceptionCode) {
     case STATUS_BREAKPOINT:
-        Handled = BdDispatchDebugException(ExceptionRecord, ExceptionFrame, TrapFrame, ContextRecord);
-        break;
+      Handled = BdDispatchDebugException (ExceptionRecord, ExceptionFrame, TrapFrame, ContextRecord);
+      break;
 
     case STATUS_DATATYPE_MISALIGNMENT:
     case STATUS_ACCESS_VIOLATION:
@@ -491,47 +485,44 @@ Return Value:
     case STATUS_INTEGER_DIVIDE_BY_ZERO:
     case STATUS_INTEGER_OVERFLOW:
     case STATUS_STACK_BUFFER_OVERRUN:
-        ExceptionRecord->ExceptionFlags = KD_EXCEPTION_NONCONTINUABLE;
-        FirstChance = FALSE;
-        break;
+      ExceptionRecord->ExceptionFlags = KD_EXCEPTION_NONCONTINUABLE;
+      FirstChance                     = FALSE;
+      break;
 
     default:
-        // Some possible values that end up here
-        // STATUS_ASSERTION_FAILURE
-        // STATUS_SINGLE_STEP
-        break;
-    }
+      // Some possible values that end up here
+      // STATUS_ASSERTION_FAILURE
+      // STATUS_SINGLE_STEP
+      break;
+  }
 
-    //
-    // Report unhandled exceptions to the debugger
-    // and let it ultimately determine if the exception is
-    // handled or not.
-    //
-    if (!Handled)
-    {
-        BdSaveKframe(TrapFrame, ExceptionFrame, ContextRecord);
+  //
+  // Report unhandled exceptions to the debugger
+  // and let it ultimately determine if the exception is
+  // handled or not.
+  //
+  if (!Handled) {
+    BdSaveKframe (TrapFrame, ExceptionFrame, ContextRecord);
 
-        Handled = BdReportExceptionStateChange(ExceptionRecord, ContextRecord, FirstChance);
-        BdRestoreKframe(TrapFrame, ExceptionFrame, ContextRecord);
-        BdControlCPressed = FALSE;
-    }
+    Handled = BdReportExceptionStateChange (ExceptionRecord, ContextRecord, FirstChance);
+    BdRestoreKframe (TrapFrame, ExceptionFrame, ContextRecord);
+    BdControlCPressed = FALSE;
+  }
 
-    if (mWatchdogActive)
-    {
-        WatchdogResume(watchdogState);
-    }
+  if (mWatchdogActive) {
+    WatchdogResume (watchdogState);
+  }
 
-    return Handled;
+  return Handled;
 }
-
-
 
 LOGICAL
 BdDispatchStub (
-    _In_    PEXCEPTION_RECORD   ExceptionRecord,
-    _In_    PKEXCEPTION_FRAME   ExceptionFrame,
-    _In_    PKTRAP_FRAME        TrapFrame
-    )
+  _In_    PEXCEPTION_RECORD  ExceptionRecord,
+  _In_    PKEXCEPTION_FRAME  ExceptionFrame,
+  _In_    PKTRAP_FRAME       TrapFrame
+  )
+
 /*++
 
 Routine Description:
@@ -557,47 +548,43 @@ Return Value:
 
 --*/
 {
-    UINT_PTR BreakpointCode;
-    LOGICAL Handled = FALSE;
+  UINT_PTR  BreakpointCode;
+  LOGICAL   Handled = FALSE;
 
-    BreakpointCode = ExceptionRecord->ExceptionInformation[0];
+  BreakpointCode = ExceptionRecord->ExceptionInformation[0];
 
-    UNREFERENCED_PARAMETER(ExceptionFrame);
+  UNREFERENCED_PARAMETER (ExceptionFrame);
 
-    //
-    // If the breakpoint is a debug print or load/unload symbols,
-    // ignore it.
-    // N.B.
-    //   Assertions and Fail Fast exceptions are not Handled and
-    //   will therefore bugcheck if a debugger is not attached.
-    //
+  //
+  // If the breakpoint is a debug print or load/unload symbols,
+  // ignore it.
+  // N.B.
+  //   Assertions and Fail Fast exceptions are not Handled and
+  //   will therefore bugcheck if a debugger is not attached.
+  //
 
-    if ((ExceptionRecord->ExceptionCode == STATUS_BREAKPOINT) &&
-        (ExceptionRecord->NumberParameters > 0))
-    {
-        switch (BreakpointCode)
-        {
-        case BREAKPOINT_GET_TABLE:
-            //
-            // NULL indicates no debugger to DebugLib.
-            //
-            TrapFrame->Rax = 0; // fallthrough
-        case BREAKPOINT_BREAK:
-        case BREAKPOINT_PRINT:
-        case BREAKPOINT_PROMPT:
-        case BREAKPOINT_LOAD_SYMBOLS:
-        case BREAKPOINT_UNLOAD_SYMBOLS:
-        case BREAKPOINT_COMMAND_STRING:
-            TrapFrame->Rip += 1;
-            Handled = TRUE;
-        }
-
+  if ((ExceptionRecord->ExceptionCode == STATUS_BREAKPOINT) &&
+      (ExceptionRecord->NumberParameters > 0))
+  {
+    switch (BreakpointCode) {
+      case BREAKPOINT_GET_TABLE:
+        //
+        // NULL indicates no debugger to DebugLib.
+        //
+        TrapFrame->Rax = 0;     // fallthrough
+      case BREAKPOINT_BREAK:
+      case BREAKPOINT_PRINT:
+      case BREAKPOINT_PROMPT:
+      case BREAKPOINT_LOAD_SYMBOLS:
+      case BREAKPOINT_UNLOAD_SYMBOLS:
+      case BREAKPOINT_COMMAND_STRING:
+        TrapFrame->Rip += 1;
+        Handled         = TRUE;
     }
-    else if (ExceptionRecord->ExceptionCode == STATUS_SINGLE_STEP)
-    {
-        // Don't bugcheck on single step
-        Handled = TRUE;
-    }
+  } else if (ExceptionRecord->ExceptionCode == STATUS_SINGLE_STEP) {
+    // Don't bugcheck on single step
+    Handled = TRUE;
+  }
 
-    return Handled;
+  return Handled;
 }

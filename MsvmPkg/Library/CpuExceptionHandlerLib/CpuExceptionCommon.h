@@ -65,8 +65,8 @@ typedef struct {
 
 // MS_HYP_CHANGE BEGIN
 #include <Hv/HvGuestMsr.h>
-extern CHAR8 mDebugBuffer[HV_CRASH_MAXIMUM_MESSAGE_SIZE];
-extern UINTN mDebugCursor;
+extern CHAR8  mDebugBuffer[HV_CRASH_MAXIMUM_MESSAGE_SIZE];
+extern UINTN  mDebugCursor;
 // MS_HYP_CHANGE END
 
 extern CONST UINT32  mErrorCodeFlag;

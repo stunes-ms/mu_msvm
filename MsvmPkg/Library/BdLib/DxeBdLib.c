@@ -33,13 +33,13 @@ Author:
 #include <Library/HobLib.h>
 #include "Bd.h"
 
-
 RETURN_STATUS
 EFIAPI
-DxeDebugAgentLibConstructor(
-    IN EFI_HANDLE        ImageHandle,
-    IN EFI_SYSTEM_TABLE  *SystemTable
-    )
+DxeDebugAgentLibConstructor (
+  IN EFI_HANDLE        ImageHandle,
+  IN EFI_SYSTEM_TABLE  *SystemTable
+  )
+
 /*++
 
 Routine Description:
@@ -58,17 +58,17 @@ Return value:
 
 --*/
 {
-    return EFI_SUCCESS;
+  return EFI_SUCCESS;
 }
-
 
 VOID
 EFIAPI
 InitializeDebugAgent (
-    IN UINT32                InitFlag,
-    IN VOID                  *Context, OPTIONAL
-    IN DEBUG_AGENT_CONTINUE  Function  OPTIONAL
-    )
+  IN UINT32 InitFlag,
+  IN VOID *Context, OPTIONAL
+  IN DEBUG_AGENT_CONTINUE  Function  OPTIONAL
+  )
+
 /*++
 
 Routine Description:
@@ -104,69 +104,67 @@ Return value:
 
 --*/
 {
-    VOID *kdnetHob;
+  VOID  *kdnetHob;
 
-    kdnetHob = NULL;
+  kdnetHob = NULL;
 
-    BdSerialPrint(">>> %a (%lx, %p, %p)\n", __func__, InitFlag, Context, Function);
-    if (InitFlag == DEBUG_AGENT_INIT_DXE_CORE)
-    {
-        //
-        // InitializeDebugAgent is called very early on in DXE Core, before any
-        // drivers are dispatched. Thus, we can't use the PcdDebuggerEnabled to
-        // determine if debuggers are enabled, rather we search for the special
-        // HOB containing just this flag to determine if the debug system should
-        // be enabled or not.
-        //
-        void* hob = GetFirstGuidHob(&gMsvmDebuggerEnabledGuid);
-        if (hob != NULL)
-        {
-            BdSubsystemEnabled = *((BOOLEAN *)GET_GUID_HOB_DATA(hob));
-        }
-        else
-        {
-            // We should always be passing this HOB.
-            ASSERT(FALSE);
-        }
-        BdSerialPrint("--- %a: DebuggerEnabled %a\n", __func__,
-            BdSubsystemEnabled ? "TRUE" : "FALSE");
-
-        //
-        // Get the hob that specifies where the KDNET binary was loaded to in
-        // PEI.
-        //
-        if (BdSubsystemEnabled)
-        {
-            hob = GetFirstGuidHob(&gMsvmDebuggerKdnetBinaryGuid);
-            if (hob != NULL)
-            {
-                kdnetHob = GET_GUID_HOB_DATA(hob);
-            }
-        }
-
-        //
-        // Initialize crashdump, only once when INIT called during DXE Core.
-        // Context is the HOB list when called from DXE Core.
-        //
-        InitializeCrashDumpAgent(Context);
+  BdSerialPrint (">>> %a (%lx, %p, %p)\n", __func__, InitFlag, Context, Function);
+  if (InitFlag == DEBUG_AGENT_INIT_DXE_CORE) {
+    //
+    // InitializeDebugAgent is called very early on in DXE Core, before any
+    // drivers are dispatched. Thus, we can't use the PcdDebuggerEnabled to
+    // determine if debuggers are enabled, rather we search for the special
+    // HOB containing just this flag to determine if the debug system should
+    // be enabled or not.
+    //
+    void  *hob = GetFirstGuidHob (&gMsvmDebuggerEnabledGuid);
+    if (hob != NULL) {
+      BdSubsystemEnabled = *((BOOLEAN *)GET_GUID_HOB_DATA (hob));
+    } else {
+      // We should always be passing this HOB.
+      ASSERT (FALSE);
     }
 
-    BdInitialize(kdnetHob);
+    BdSerialPrint (
+      "--- %a: DebuggerEnabled %a\n",
+      __func__,
+      BdSubsystemEnabled ? "TRUE" : "FALSE"
+      );
 
-    if (Function != NULL)
-    {
-        BdSerialPrint("--- %a: Calling function %p\n", __func__, Function);
-        Function (Context);
+    //
+    // Get the hob that specifies where the KDNET binary was loaded to in
+    // PEI.
+    //
+    if (BdSubsystemEnabled) {
+      hob = GetFirstGuidHob (&gMsvmDebuggerKdnetBinaryGuid);
+      if (hob != NULL) {
+        kdnetHob = GET_GUID_HOB_DATA (hob);
+      }
     }
-    BdSerialPrint("<<< %a\n", __func__);
+
+    //
+    // Initialize crashdump, only once when INIT called during DXE Core.
+    // Context is the HOB list when called from DXE Core.
+    //
+    InitializeCrashDumpAgent (Context);
+  }
+
+  BdInitialize (kdnetHob);
+
+  if (Function != NULL) {
+    BdSerialPrint ("--- %a: Calling function %p\n", __func__, Function);
+    Function (Context);
+  }
+
+  BdSerialPrint ("<<< %a\n", __func__);
 }
-
 
 BOOLEAN
 EFIAPI
 SaveAndSetDebugTimerInterrupt (
-    IN BOOLEAN                EnableStatus
-    )
+  IN BOOLEAN  EnableStatus
+  )
+
 /*++
 
 Routine Description:
@@ -187,5 +185,5 @@ Return value:
 
 --*/
 {
-    return FALSE;
+  return FALSE;
 }

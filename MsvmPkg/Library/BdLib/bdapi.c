@@ -34,76 +34,77 @@ Environment:
 
 // -------------------------------------------------------------------- Defines
 
-#define CONNECTION_RETRIES 10
+#define CONNECTION_RETRIES  10
 
 // -------------------------------------------------------------------- Globals
 
-BOOLEAN BdConnectionActive = FALSE;
-BOOLEAN BdDebuggerInitialConnection = FALSE;
-LIST_ENTRY BdModuleList = { &BdModuleList, &BdModuleList };
-UINT32 BdModuleListCount = 0;
-PLDR_DATA_TABLE_ENTRY BdModuleDataTableEntry = NULL;
-KDDEBUGGER_DATA64 BdDebuggerDataBlock;
-LIST_ENTRY BdDebuggerDataListHead = { &BdDebuggerDataListHead, &BdDebuggerDataListHead };
-PEFI_UNLOADED_MODULE BdUnloadedModulesPtr = BdUnloadedModules;
+BOOLEAN                BdConnectionActive          = FALSE;
+BOOLEAN                BdDebuggerInitialConnection = FALSE;
+LIST_ENTRY             BdModuleList                = { &BdModuleList, &BdModuleList };
+UINT32                 BdModuleListCount           = 0;
+PLDR_DATA_TABLE_ENTRY  BdModuleDataTableEntry      = NULL;
+KDDEBUGGER_DATA64      BdDebuggerDataBlock;
+LIST_ENTRY             BdDebuggerDataListHead = { &BdDebuggerDataListHead, &BdDebuggerDataListHead };
+PEFI_UNLOADED_MODULE   BdUnloadedModulesPtr   = BdUnloadedModules;
 
-PBD_RECEIVE_PACKET BdReceivePacket;
-PBD_SEND_PACKET BdSendPacket;
+PBD_RECEIVE_PACKET  BdReceivePacket;
+PBD_SEND_PACKET     BdSendPacket;
 
-BD_CONNECTION_TYPE BdDebuggerType;
-BD_CONNECTION_PARAMETERS BdParameters;
+BD_CONNECTION_TYPE        BdDebuggerType;
+BD_CONNECTION_PARAMETERS  BdParameters;
 
 // ----------------------------------------------------------------- Prototypes
 
 VOID
 BdpCloseDebuggerDevice (
-    VOID
-    );
+  VOID
+  );
 
 NTSTATUS
 BdpConfigureDebuggerDevice (
-    __in PBD_CONNECTION_PARAMETERS Parameters
-    );
+  __in PBD_CONNECTION_PARAMETERS  Parameters
+  );
 
 VOID
 BdpDeviceStop (
-    VOID
-    );
+  VOID
+  );
 
 NTSTATUS
 BdpGetConnectionParameters (
-    _In_opt_ PVOID TransportHob,
-    _Out_ PBD_CONNECTION_PARAMETERS Parameters
-    );
+  _In_opt_ PVOID                   TransportHob,
+  _Out_ PBD_CONNECTION_PARAMETERS  Parameters
+  );
 
 VOID
 BdpFreeDataTableEntry (
-    __in PLDR_DATA_TABLE_ENTRY TableEntry
-    );
+  __in PLDR_DATA_TABLE_ENTRY  TableEntry
+  );
 
 NTSTATUS
 BdpModuleNameFromImage (
-    __in_bcount(ImageSize) PVOID ImageBase,
-    __in UINT32 ImageSize,
-    __out PSTRING ModuleName
-    );
+  __in_bcount (ImageSize) PVOID  ImageBase,
+  __in UINT32                    ImageSize,
+  __out PSTRING                  ModuleName
+  );
 
 UINT64
-BdpSentReceivedPacketCount(
-    VOID
-    );
+BdpSentReceivedPacketCount (
+  VOID
+  );
 
 NTSTATUS
 BdpReconfigureDebuggerDevice (
-    VOID
-    );
+  VOID
+  );
 
 // ------------------------------------------------------------------ Functions
 
 VOID
-BdNotifyShutdown(
-    INTN       Reason
-    )
+BdNotifyShutdown (
+  INTN  Reason
+  )
+
 /*++
 
 Routine Description:
@@ -120,23 +121,26 @@ Return Value:
 
 --*/
 {
-    KD_SYMBOLS_INFO symbolInfo = {0};
+  KD_SYMBOLS_INFO  symbolInfo = { 0 };
 
-    ASSERT((Reason == KD_REBOOT) ||
-           (Reason == KD_HIBERNATE));
+  ASSERT (
+    (Reason == KD_REBOOT) ||
+    (Reason == KD_HIBERNATE)
+    );
 
-    symbolInfo.BaseOfDll   = (VOID*)(UINTN)Reason;
-    symbolInfo.CheckSum    = 0;
-    symbolInfo.ProcessId   = 0;
-    symbolInfo.SizeOfImage = 0;
+  symbolInfo.BaseOfDll   = (VOID *)(UINTN)Reason;
+  symbolInfo.CheckSum    = 0;
+  symbolInfo.ProcessId   = 0;
+  symbolInfo.SizeOfImage = 0;
 
-    DebugService2(NULL, &symbolInfo, BREAKPOINT_UNLOAD_SYMBOLS);
+  DebugService2 (NULL, &symbolInfo, BREAKPOINT_UNLOAD_SYMBOLS);
 }
 
 VOID
 BdStop (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -156,39 +160,37 @@ Return Value:
 
 --*/
 {
+  //
+  // Unload the image symbols and perform any architecture specific actions
+  // required as part of debugger suspension.
+  //
 
+  if ((BdConnectionActive != FALSE)) {
     //
-    // Unload the image symbols and perform any architecture specific actions
-    // required as part of debugger suspension.
+    // If the initial debugger connection succeeded, or if any packets were
+    // successfully sent to or received from the host, then ensure that the
+    // disconnect message is sent as well.
     //
 
-    if ((BdConnectionActive != FALSE))
+    if ((BdDebuggerInitialConnection != FALSE) ||
+        (BdpSentReceivedPacketCount () != 0))
     {
-        //
-        // If the initial debugger connection succeeded, or if any packets were
-        // successfully sent to or received from the host, then ensure that the
-        // disconnect message is sent as well.
-        //
-
-        if ((BdDebuggerInitialConnection != FALSE) ||
-            (BdpSentReceivedPacketCount() != 0))
-        {
-            BdDebuggerNotPresent = FALSE;
-        }
-
-        BdNotifyShutdown(KD_REBOOT);
-        BdArchStop();
-        BdpDeviceStop();
-        BdConnectionActive = FALSE;
+      BdDebuggerNotPresent = FALSE;
     }
 
-    return;
+    BdNotifyShutdown (KD_REBOOT);
+    BdArchStop ();
+    BdpDeviceStop ();
+    BdConnectionActive = FALSE;
+  }
+
+  return;
 }
 
 VOID
 BdStart (
-    VOID
-    )
+  VOID
+  )
 
 /*++
 
@@ -208,88 +210,83 @@ Return Value:
     None.
 
 --*/
-
 {
-    UINT32 retries;
-    NTSTATUS status;
+  UINT32    retries;
+  NTSTATUS  status;
 
-    //
-    // Subsystem initialization must occur before any connection attempt can
-    // succeed.  Furthermore, a connection attempt cannot occur when a
-    // connection is already active.
-    //
+  //
+  // Subsystem initialization must occur before any connection attempt can
+  // succeed.  Furthermore, a connection attempt cannot occur when a
+  // connection is already active.
+  //
 
-    if ((BdSubsystemInitialized == FALSE) || (BdConnectionActive != FALSE))
-    {
-        goto StartEnd;
-    }
+  if ((BdSubsystemInitialized == FALSE) || (BdConnectionActive != FALSE)) {
+    goto StartEnd;
+  }
 
-    //
-    // Reconfigure the debugger device for usage.  This is required if another
-    // application configured the device since it was first initialized.
-    //
+  //
+  // Reconfigure the debugger device for usage.  This is required if another
+  // application configured the device since it was first initialized.
+  //
 
-    status = BdpReconfigureDebuggerDevice();
-    if (!NT_SUCCESS(status))
-    {
-        goto StartEnd;
-    }
+  status = BdpReconfigureDebuggerDevice ();
+  if (!NT_SUCCESS (status)) {
+    goto StartEnd;
+  }
 
-    //
-    // Perform any architecture specific actions required as part of debugger
-    // resumption.  Whenever the subsystem is initialized, this call is
-    // guaranteed to prepare all trap handlers required for debugging.  Note
-    // that this routine may change the state of the debugger operation block
-    // flag.
-    //
+  //
+  // Perform any architecture specific actions required as part of debugger
+  // resumption.  Whenever the subsystem is initialized, this call is
+  // guaranteed to prepare all trap handlers required for debugging.  Note
+  // that this routine may change the state of the debugger operation block
+  // flag.
+  //
 
-    BdArchStart();
+  BdArchStart ();
 
-    //
-    // A connection attempt will be made.  Mark the debugger connection
-    // active, it will be marked inactive when the connection is stopped.
-    //
+  //
+  // A connection attempt will be made.  Mark the debugger connection
+  // active, it will be marked inactive when the connection is stopped.
+  //
 
-    BdConnectionActive = TRUE;
+  BdConnectionActive = TRUE;
 
-    //
-    // Perform a debug print before loading the image symbols.  This is only
-    // performed over a serial link, since other transports expect the symbol
-    // load packet to come first and will set BdDebuggerNotPresent on their
-    // own.
-    //
+  //
+  // Perform a debug print before loading the image symbols.  This is only
+  // performed over a serial link, since other transports expect the symbol
+  // load packet to come first and will set BdDebuggerNotPresent on their
+  // own.
+  //
 
-    if (BdDebuggerType == BdSerial)
-    {
-        retries = CONNECTION_RETRIES;
-        do
-        {
-            //
-            // Note: Use DebugService2 directly since DebugPrintString uses the DebugLib
-            // which has not been initialized yet.
-            //
-            BdDebuggerNotPresent = FALSE;
-#define INIT_STRING "Microsoft UEFI Boot Debugger Initialized\n"
-            DebugService2(INIT_STRING, (PVOID)sizeof(INIT_STRING), BREAKPOINT_PRINT);
-            retries -= 1;
-        } while ((BdDebuggerNotPresent != FALSE) && (retries > 0));
-    }
+  if (BdDebuggerType == BdSerial) {
+    retries = CONNECTION_RETRIES;
+    do {
+      //
+      // Note: Use DebugService2 directly since DebugPrintString uses the DebugLib
+      // which has not been initialized yet.
+      //
+      BdDebuggerNotPresent = FALSE;
+      #define INIT_STRING  "Microsoft UEFI Boot Debugger Initialized\n"
+      DebugService2 (INIT_STRING, (PVOID)sizeof (INIT_STRING), BREAKPOINT_PRINT);
+      retries -= 1;
+    } while ((BdDebuggerNotPresent != FALSE) && (retries > 0));
+  }
 
-    //
-    // Track initial connection success.
-    //
+  //
+  // Track initial connection success.
+  //
 
-    BdDebuggerInitialConnection = !BdDebuggerNotPresent;
+  BdDebuggerInitialConnection = !BdDebuggerNotPresent;
 
 StartEnd:
-    return;
+  return;
 }
-
 
 VOID
 BdInitializeDebuggerDataBlock (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -306,31 +303,33 @@ Return Value:
 
 --*/
 {
-    ZeroMem(BdUnloadedModules, (sizeof(EFI_UNLOADED_MODULE) * BD_MAX_UNLOADED_MODULES));
+  ZeroMem (BdUnloadedModules, (sizeof (EFI_UNLOADED_MODULE) * BD_MAX_UNLOADED_MODULES));
 
-    BdDebuggerDataBlock.Header.OwnerTag = SIGNATURE_32('K','D','B','G');
-    BdDebuggerDataBlock.Header.Size = sizeof(BdDebuggerDataBlock);
-    BdDebuggerDataBlock.PsLoadedModuleList = (UINTN)&BdModuleList;
-    BdDebuggerDataBlock.BreakpointWithStatus = (UINTN)BdBreakPointWithStatus;
-    // kernel base will be filled in after debugger has initialized.
-    BdDebuggerDataBlock.KernBase = 0;
-    BdDebuggerDataBlock.SizePrcb = sizeof(KPRCB);
-    BdDebuggerDataBlock.SizePcr  = sizeof(KPCR);
-    //
-    // MmUnloadedDrivers contains the address of a pointer to the base of
-    // the unloaded modules array.
-    //
-    BdDebuggerDataBlock.MmUnloadedDrivers = (UINT64)&BdUnloadedModulesPtr;
-    BdDebuggerDataBlock.MmLastUnloadedDriver = (UINT64)&BdLastUnloadedModule;
-    InsertTailList(&BdDebuggerDataListHead,
-                   &BdDebuggerDataBlock.Header.List);
+  BdDebuggerDataBlock.Header.OwnerTag      = SIGNATURE_32 ('K', 'D', 'B', 'G');
+  BdDebuggerDataBlock.Header.Size          = sizeof (BdDebuggerDataBlock);
+  BdDebuggerDataBlock.PsLoadedModuleList   = (UINTN)&BdModuleList;
+  BdDebuggerDataBlock.BreakpointWithStatus = (UINTN)BdBreakPointWithStatus;
+  // kernel base will be filled in after debugger has initialized.
+  BdDebuggerDataBlock.KernBase = 0;
+  BdDebuggerDataBlock.SizePrcb = sizeof (KPRCB);
+  BdDebuggerDataBlock.SizePcr  = sizeof (KPCR);
+  //
+  // MmUnloadedDrivers contains the address of a pointer to the base of
+  // the unloaded modules array.
+  //
+  BdDebuggerDataBlock.MmUnloadedDrivers    = (UINT64)&BdUnloadedModulesPtr;
+  BdDebuggerDataBlock.MmLastUnloadedDriver = (UINT64)&BdLastUnloadedModule;
+  InsertTailList (
+    &BdDebuggerDataListHead,
+    &BdDebuggerDataBlock.Header.List
+    );
 }
-
 
 NTSTATUS
 BdInitialize (
-    _In_opt_ VOID *Hob
-    )
+  _In_opt_ VOID  *Hob
+  )
+
 /*++
 
 Routine Description:
@@ -355,161 +354,149 @@ Return Value:
 
 --*/
 {
+  UINT32 index;
+  NTSTATUS optionStatus;
+  BOOLEAN portOpened;
+  NTSTATUS status;
 
-    UINT32 index;
-    NTSTATUS optionStatus;
-    BOOLEAN portOpened;
-    NTSTATUS status;
+  status     = STATUS_SUCCESS;
+  portOpened = FALSE;
 
-    status = STATUS_SUCCESS;
-    portOpened = FALSE;
+  BdSerialPrint (">>> %a\n", __func__);
 
-    BdSerialPrint(">>> %a\n", __func__);
+  //
+  // Initialization that is always performed (this includes debugger reinitialization).
+  // - Trap Handlers
+  //      Minimal trap handlers are needed for the DebugLib (DebugPrint, DebugAssert, etc.)
+  //      to function properly.
+  //
+
+  //
+  // Initialize the communication channel by configuring the initial
+  // packet request to be sent.
+  //
+
+  BdNextPacketIdToSend = INITIAL_PACKET_ID | SYNC_PACKET_ID;
+  BdPacketIdExpected   = INITIAL_PACKET_ID;
+
+  status = BdArchInitialize ();
+  if (!NT_SUCCESS (status)) {
+    goto InitializeEnd;
+  }
+
+  //
+  // One time only initialization.
+  //
+  if (BdSubsystemInitialized == FALSE) {
+    BdInitializeDebuggerDataBlock ();
 
     //
-    // Initialization that is always performed (this includes debugger reinitialization).
-    // - Trap Handlers
-    //      Minimal trap handlers are needed for the DebugLib (DebugPrint, DebugAssert, etc.)
-    //      to function properly.
+    // Stop after minimal initialization if the debugger is not enabled.
     //
-
-    //
-    // Initialize the communication channel by configuring the initial
-    // packet request to be sent.
-    //
-
-    BdNextPacketIdToSend = INITIAL_PACKET_ID | SYNC_PACKET_ID;
-    BdPacketIdExpected = INITIAL_PACKET_ID;
-
-    status = BdArchInitialize();
-    if (!NT_SUCCESS(status))
-    {
-        goto InitializeEnd;
+    if (!BdSubsystemEnabled) {
+      goto InitializeEnd;
     }
 
     //
-    // One time only initialization.
+    // Determine the type of debugging that will be used.
     //
-    if (BdSubsystemInitialized == FALSE)
-    {
-        BdInitializeDebuggerDataBlock();
 
-        //
-        // Stop after minimal initialization if the debugger is not enabled.
-        //
-        if (!BdSubsystemEnabled)
-        {
-            goto InitializeEnd;
-        }
+    //
+    // Only initialize the boot debugger if specified in the application's
+    // options.  Considered exit successful if there was no request to
+    // initialize the debugger.
+    //
 
-        //
-        // Determine the type of debugging that will be used.
-        //
-
-        //
-        // Only initialize the boot debugger if specified in the application's
-        // options.  Considered exit successful if there was no request to
-        // initialize the debugger.
-        //
-
-        optionStatus = BdpGetConnectionParameters(Hob, &BdParameters);
-        if (!NT_SUCCESS(optionStatus))
-        {
-            goto InitializeEnd;
-        }
-
-        //
-        // Store the type of debugger being used and configure the debugger device
-        // with the given parameters.
-        //
-
-        BdDebuggerType = BdParameters.Type;
-        if (BdDebuggerType == BdSerial)
-        {
-            BdTransportMaxPacketSize = LEGACY_PACKET_MAX_SIZE;
-            BdSendPacket = BdComSendPacket;
-            BdReceivePacket = BdComReceivePacket;
-        }
-        else if (BdDebuggerType == BdNet)
-        {
-            BdTransportMaxPacketSize = LEGACY_PACKET_MAX_SIZE;
-            BdSendPacket = BdNetSendPacket;
-            BdReceivePacket = BdNetReceivePacket;
-        }
-
-        //
-        // Perform architecture specific boot debugger initialization.
-        //
-
-        status = BdpConfigureDebuggerDevice(&BdParameters);
-        if (!NT_SUCCESS(status))
-        {
-            goto InitializeEnd;
-        }
-
-        portOpened = TRUE;
-
-        //
-        // The debugger port has been initialized.  Attempt to initialize
-        // debugger settings.
-        //
-
-        BdBreakpointInstruction = BD_BREAKPOINT_VALUE;
-        for (index = 0; index < BREAKPOINT_TABLE_SIZE; index += 1)
-        {
-            BdBreakpointTable[index].Flags = 0;
-            BdBreakpointTable[index].Address = 0;
-        }
-
-        //
-        // Get the initial DebugPrint mask from PCD.
-        //
-
-        BdDebugPrintGlobalMask = PcdGet32(PcdDebugPrintErrorLevel);
-
-        //
-        // Subsystem initialization is now complete.  Indicate that subsystem
-        // resources are now allocated and can only be freed by calling the
-        // subsystem destruction routine.
-        //
-
-        BdSubsystemInitialized = TRUE;
-
+    optionStatus = BdpGetConnectionParameters (Hob, &BdParameters);
+    if (!NT_SUCCESS (optionStatus)) {
+      goto InitializeEnd;
     }
 
     //
-    // Common initialization.
-    // This is also needed when we are reinitializing the debugger.
+    // Store the type of debugger being used and configure the debugger device
+    // with the given parameters.
     //
 
+    BdDebuggerType = BdParameters.Type;
+    if (BdDebuggerType == BdSerial) {
+      BdTransportMaxPacketSize = LEGACY_PACKET_MAX_SIZE;
+      BdSendPacket             = BdComSendPacket;
+      BdReceivePacket          = BdComReceivePacket;
+    } else if (BdDebuggerType == BdNet) {
+      BdTransportMaxPacketSize = LEGACY_PACKET_MAX_SIZE;
+      BdSendPacket             = BdNetSendPacket;
+      BdReceivePacket          = BdNetReceivePacket;
+    }
+
     //
-    // Attempt to initiate the debugger session.
+    // Perform architecture specific boot debugger initialization.
     //
 
-    BdStart();
+    status = BdpConfigureDebuggerDevice (&BdParameters);
+    if (!NT_SUCCESS (status)) {
+      goto InitializeEnd;
+    }
+
+    portOpened = TRUE;
+
+    //
+    // The debugger port has been initialized.  Attempt to initialize
+    // debugger settings.
+    //
+
+    BdBreakpointInstruction = BD_BREAKPOINT_VALUE;
+    for (index = 0; index < BREAKPOINT_TABLE_SIZE; index += 1) {
+      BdBreakpointTable[index].Flags   = 0;
+      BdBreakpointTable[index].Address = 0;
+    }
+
+    //
+    // Get the initial DebugPrint mask from PCD.
+    //
+
+    BdDebugPrintGlobalMask = PcdGet32 (PcdDebugPrintErrorLevel);
+
+    //
+    // Subsystem initialization is now complete.  Indicate that subsystem
+    // resources are now allocated and can only be freed by calling the
+    // subsystem destruction routine.
+    //
+
+    BdSubsystemInitialized = TRUE;
+  }
+
+  //
+  // Common initialization.
+  // This is also needed when we are reinitializing the debugger.
+  //
+
+  //
+  // Attempt to initiate the debugger session.
+  //
+
+  BdStart ();
 
 InitializeEnd:
-    if (!NT_SUCCESS(status))
-    {
-        if (portOpened != FALSE)
-        {
-            BdpCloseDebuggerDevice();
-        }
-
-        BdArchDestroy();
+  if (!NT_SUCCESS (status)) {
+    if (portOpened != FALSE) {
+      BdpCloseDebuggerDevice ();
     }
 
-    BdSerialPrint("<<< %a: %r\n", __func__, status);
+    BdArchDestroy ();
+  }
 
-    return status;
+  BdSerialPrint ("<<< %a: %r\n", __func__, status);
+
+  return status;
 }
 
 // ---------------------------------------------------------------- Private API
 
 NTSTATUS
 BdDestroy (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -526,36 +513,33 @@ Return Value:
 
 --*/
 {
+  //
+  // Disable the boot debugger.
+  //
 
-    //
-    // Disable the boot debugger.
-    //
+  if (BdConnectionActive != FALSE) {
+    BdStop ();
+  }
 
-    if (BdConnectionActive != FALSE)
-    {
-        BdStop();
-    }
+  //
+  // Destroy all remaining debugger related state.
+  //
 
-    //
-    // Destroy all remaining debugger related state.
-    //
+  if (BdSubsystemInitialized != FALSE) {
+    BdSuspendAllBreakpoints ();
+    BdpCloseDebuggerDevice ();
+    BdArchDestroy ();
+    BdSubsystemInitialized = FALSE;
+  }
 
-    if (BdSubsystemInitialized != FALSE)
-    {
-        BdSuspendAllBreakpoints();
-        BdpCloseDebuggerDevice();
-        BdArchDestroy();
-        BdSubsystemInitialized = FALSE;
-    }
-
-    return STATUS_SUCCESS;
+  return STATUS_SUCCESS;
 }
-
 
 BOOLEAN
 BdDebuggerInitialized (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -574,35 +558,33 @@ Return Value:
 
 --*/
 {
+  BOOLEAN debuggerInitialized;
 
-    BOOLEAN debuggerInitialized;
+  //
+  // N.B. This routine does not have interface enter/exit calls to ensure
+  //      that it can be called from any context, most notably from physical
+  //      mode in a virtual mode application.  This is required because this
+  //      routine is called during the execution of asserts.
+  //
 
-    //
-    // N.B. This routine does not have interface enter/exit calls to ensure
-    //      that it can be called from any context, most notably from physical
-    //      mode in a virtual mode application.  This is required because this
-    //      routine is called during the execution of asserts.
-    //
+  if ((BdSubsystemInitialized != FALSE) &&
+      (BdArchBlockDebuggerOperation == FALSE))
+  {
+    debuggerInitialized = TRUE;
+  } else {
+    debuggerInitialized = FALSE;
+  }
 
-    if ((BdSubsystemInitialized != FALSE) &&
-        (BdArchBlockDebuggerOperation == FALSE))
-    {
-        debuggerInitialized = TRUE;
-    }
-    else
-    {
-        debuggerInitialized = FALSE;
-    }
-
-    return debuggerInitialized;
+  return debuggerInitialized;
 }
 
 // --------------------------------------------------------- Internal Functions
 
 VOID
 BdpCloseDebuggerDevice (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -619,20 +601,18 @@ Return Value:
 
 --*/
 {
+  if (BdDebuggerType == BdSerial) {
+    BdComCloseDebuggerDevice ();
+  }
 
-    if (BdDebuggerType == BdSerial)
-    {
-        BdComCloseDebuggerDevice();
-    }
-
-    return;
+  return;
 }
-
 
 NTSTATUS
 BdpConfigureDebuggerDevice (
-    __in PBD_CONNECTION_PARAMETERS Parameters
-    )
+  __in PBD_CONNECTION_PARAMETERS  Parameters
+  )
+
 /*++
 
 Routine Description:
@@ -651,25 +631,25 @@ Return Value:
 
 --*/
 {
-    switch (Parameters->Type)
-    {
+  switch (Parameters->Type) {
     case BdSerial:
-        return BdComConfigureDebuggerDevice(Parameters);
+      return BdComConfigureDebuggerDevice (Parameters);
 
     case BdNet:
-        return BdNetConfigureDebuggerDevice(Parameters);
+      return BdNetConfigureDebuggerDevice (Parameters);
 
     case BdNone:
-        break;
-    }
-    return STATUS_INVALID_PARAMETER;
-}
+      break;
+  }
 
+  return STATUS_INVALID_PARAMETER;
+}
 
 VOID
 BdpDeviceStop (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -687,15 +667,15 @@ Return Value:
 
 --*/
 {
-    return;
+  return;
 }
-
 
 NTSTATUS
 BdpGetConnectionParameters (
-    _In_opt_ PVOID TransportHob,
-    _Out_ PBD_CONNECTION_PARAMETERS Parameters
-    )
+  _In_opt_ PVOID                   TransportHob,
+  _Out_ PBD_CONNECTION_PARAMETERS  Parameters
+  )
+
 /*++
 
 Routine Deescriptoin:
@@ -719,53 +699,47 @@ Return Value:
 
 --*/
 {
+  NTSTATUS status;
 
-    NTSTATUS status;
+  //
+  // Use KDNET debugging if the transport was loaded.
+  //
 
-    //
-    // Use KDNET debugging if the transport was loaded.
-    //
+  if (TransportHob) {
+    Parameters->Type = BdNet;
+  } else {
+    Parameters->Type = BdSerial;
+  }
 
-    if (TransportHob)
-    {
-        Parameters->Type = BdNet;
-    }
-    else
-    {
-        Parameters->Type = BdSerial;
-    }
-
-    switch (Parameters->Type)
-    {
+  switch (Parameters->Type) {
     case BdSerial:
-        status = BdComGetConnectionParameters(Parameters);
-        break;
+      status = BdComGetConnectionParameters (Parameters);
+      break;
 
     case BdNet:
 
-        //
-        // If network debugging is active, then the connection parameters were
-        // captured when the transport was loaded.  Simply capture the
-        // location of the transport HOB for later configuration.
-        //
+      //
+      // If network debugging is active, then the connection parameters were
+      // captured when the transport was loaded.  Simply capture the
+      // location of the transport HOB for later configuration.
+      //
 
-        Parameters->Net.TransportHob = TransportHob;
-        status = STATUS_SUCCESS;
-        break;
+      Parameters->Net.TransportHob = TransportHob;
+      status                       = STATUS_SUCCESS;
+      break;
 
     default:
-        status = STATUS_UNSUCCESSFUL;
-        break;
-    }
+      status = STATUS_UNSUCCESSFUL;
+      break;
+  }
 
-    return status;
+  return status;
 }
-
 
 NTSTATUS
 BdpReconfigureDebuggerDevice (
-    VOID
-    )
+  VOID
+  )
 
 /*++
 
@@ -782,20 +756,18 @@ Return Value:
     NT Status code.
 
 --*/
-
 {
+  NTSTATUS status;
 
-    NTSTATUS status;
+  status = STATUS_SUCCESS;
 
-    status = STATUS_SUCCESS;
-
-    return status;
+  return status;
 }
 
 UINT64
-BdpSentReceivedPacketCount(
-    VOID
-    )
+BdpSentReceivedPacketCount (
+  VOID
+  )
 
 /*++
 
@@ -814,21 +786,17 @@ Return Value:
     the bottom 32 bits of the 64 bit return value.
 
 --*/
-
 {
-    UINT64 packetCount;
+  UINT64 packetCount;
 
-    packetCount = 0;
-    if (BdDebuggerType == BdSerial)
-    {
-        packetCount = BdComSentReceivedPacketCount();
-    }
-    else if (BdDebuggerType == BdNet)
-    {
-        packetCount = BdNetSentReceivedPacketCount();
-    }
+  packetCount = 0;
+  if (BdDebuggerType == BdSerial) {
+    packetCount = BdComSentReceivedPacketCount ();
+  } else if (BdDebuggerType == BdNet) {
+    packetCount = BdNetSentReceivedPacketCount ();
+  }
 
-    return packetCount;
+  return packetCount;
 }
 
 VOID
@@ -837,7 +805,7 @@ BdSerialPrint (
   ...
   )
 {
-#if 0
+ #if 0
   CHAR8    Buffer[0x100];
   VA_LIST  Marker;
 
@@ -857,6 +825,5 @@ BdSerialPrint (
   // Send the print string to a Serial Port
   //
   SerialPortWrite ((UINT8 *)Buffer, AsciiStrLen (Buffer));
-#endif
+ #endif
 }
-

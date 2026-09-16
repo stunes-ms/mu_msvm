@@ -10,7 +10,6 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/CcExitLib.h>
 #include "CpuExceptionCommon.h"
 
-
 #include <Library/CrashLib.h>   // MS_HYP_CHANGE
 #include <Library/DebugLib.h>   // MS_HYP_CHANGE
 
@@ -28,52 +27,52 @@ CommonExceptionHandlerWorker (
   IN EXCEPTION_HANDLER_DATA  *ExceptionHandlerData
   )
 {
-  //EFI_STATUS                 Status;
+  // EFI_STATUS                 Status;
   EXCEPTION_HANDLER_CONTEXT  *ExceptionHandlerContext;
   RESERVED_VECTORS_DATA      *ReservedVectors;
   EFI_CPU_INTERRUPT_HANDLER  *ExternalInterruptHandler;
 
-/* // MS_HYP_CHANGE BEGIN   TODO: VC/VE Exceptions handled in a different style
-  switch (ExceptionType) {
-    case VC_EXCEPTION:
-      //
-      // #VC needs to be handled immediately upon enabling exception handling
-      // and therefore can't use the RegisterCpuInterruptHandler() interface.
-      //
-      // Handle the #VC:
-      //   On EFI_SUCCESS - Exception has been handled, return
-      //   On other       - ExceptionType contains (possibly new) exception
-      //                    value
-      //
-      Status = CcExitHandleVc (&ExceptionType, SystemContext);
-      if (!EFI_ERROR (Status)) {
-        return;
-      }
+  /* // MS_HYP_CHANGE BEGIN   TODO: VC/VE Exceptions handled in a different style
+    switch (ExceptionType) {
+      case VC_EXCEPTION:
+        //
+        // #VC needs to be handled immediately upon enabling exception handling
+        // and therefore can't use the RegisterCpuInterruptHandler() interface.
+        //
+        // Handle the #VC:
+        //   On EFI_SUCCESS - Exception has been handled, return
+        //   On other       - ExceptionType contains (possibly new) exception
+        //                    value
+        //
+        Status = CcExitHandleVc (&ExceptionType, SystemContext);
+        if (!EFI_ERROR (Status)) {
+          return;
+        }
 
-      break;
+        break;
 
-    case VE_EXCEPTION:
-      //
-      // #VE needs to be handled immediately upon enabling exception handling
-      // and therefore can't use the RegisterCpuInterruptHandler() interface.
-      //
-      // Handle the #VE:
-      //   On EFI_SUCCESS - Exception has been handled, return
-      //   On other       - ExceptionType contains (possibly new) exception
-      //                    value
-      //
-      Status = CcExitHandleVe (&ExceptionType, SystemContext);
-      if (!EFI_ERROR (Status)) {
-        return;
-      }
+      case VE_EXCEPTION:
+        //
+        // #VE needs to be handled immediately upon enabling exception handling
+        // and therefore can't use the RegisterCpuInterruptHandler() interface.
+        //
+        // Handle the #VE:
+        //   On EFI_SUCCESS - Exception has been handled, return
+        //   On other       - ExceptionType contains (possibly new) exception
+        //                    value
+        //
+        Status = CcExitHandleVe (&ExceptionType, SystemContext);
+        if (!EFI_ERROR (Status)) {
+          return;
+        }
 
-      break;
+        break;
 
-    default:
-      break;
-  }
+      default:
+        break;
+    }
 
-*/  // MS_HYP_CHANGE END
+  */// MS_HYP_CHANGE END
 
   ExceptionHandlerContext  = (EXCEPTION_HANDLER_CONTEXT *)(UINTN)(SystemContext.SystemContextIa32);
   ReservedVectors          = ExceptionHandlerData->ReservedVectors;
@@ -142,7 +141,6 @@ CommonExceptionHandlerWorker (
   {
     (ExternalInterruptHandler[ExceptionType])(ExceptionType, SystemContext);
   } else if (ExceptionType < X86_CPU_INTERRUPT_NUM) {
-
     //
     // Get Spinlock to display CPU information
     //
@@ -164,14 +162,15 @@ CommonExceptionHandlerWorker (
     // Fail fast if needn't to execute old IDT handler further
     //
     if (ReservedVectors[ExceptionType].Attribute != EFI_VECTOR_HANDOFF_HOOK_BEFORE) {
-
-      FailFast(
+      FailFast (
         ExceptionType,
         SystemContext.SystemContextX64->ExceptionData,
         0,
         (UINTN)&mDebugBuffer,
-        mDebugCursor);
+        mDebugCursor
+        );
     }
+
     // MS_HYP_CHANGE END
   }
 }

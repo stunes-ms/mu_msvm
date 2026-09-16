@@ -23,7 +23,7 @@ Environment:
 
 #include "MemoryDumpRequest.h"
 
-#define KMODE_EXCEPTION_NOT_HANDLED ((ULONG)0x0000001EL)
+#define KMODE_EXCEPTION_NOT_HANDLED  ((ULONG)0x0000001EL)
 
 /**
  *  An EFI_DUMP_BUFFER is used to build a packed list
@@ -32,39 +32,35 @@ Environment:
  *  variable length blocks into one contiguous memory block.
  *
  */
-typedef struct
-{
-    UINT8*  Buffer;
-    UINT32  BufferSize;
-    UINT32  Offset;
-    UINT32  BlockCount;
-
-}EFI_DUMP_BUFFER;
+typedef struct {
+  UINT8     *Buffer;
+  UINT32    BufferSize;
+  UINT32    Offset;
+  UINT32    BlockCount;
+} EFI_DUMP_BUFFER;
 
 //
 // Dump buffer allocated for use by crash dump routines.
 //
-extern EFI_DUMP_BUFFER      BdDumpBuffer;
-extern MemoryDumpType       BdDumpType;
-
+extern EFI_DUMP_BUFFER  BdDumpBuffer;
+extern MemoryDumpType   BdDumpType;
 
 /**
   Initializes a dump buffer with the given
   backing buffer and size.
- 
+
   @param    DumpBuffer  EFI_DUMP_BUFFER to initialize
   @param    Buffer      Backing store buffer to use
   @param    BufferSize  Size of backing store.
 
 **/
 VOID
-EfiDumpBufferInitialize(
-    _Inout_     EFI_DUMP_BUFFER*    DumpBuffer,
-    _In_bytecount_(BufferSize)
-                UINT8*              Buffer,
-    _In_        UINT32              BufferSize
-    );
-
+  EfiDumpBufferInitialize (
+                           _Inout_     EFI_DUMP_BUFFER*    DumpBuffer,
+                           _In_bytecount_ (BufferSize)
+                           UINT8*              Buffer,
+                           _In_        UINT32              BufferSize
+                           );
 
 /**
   Allocates space for the given block type and initializes the block header
@@ -75,15 +71,14 @@ EfiDumpBufferInitialize(
                         of the allocated block.
 
   @return  TRUE on success, FALSE on failure (not enough space)
-  
+
 **/
 BOOLEAN
-EfiDumpBufferAllocateBlock(
-    _Inout_     EFI_DUMP_BUFFER*    DumpBuffer,
-    _In_        MemoryBlockType     Type,
-    _Outptr_    VOID**              BlockStart
-    );
-
+EfiDumpBufferAllocateBlock (
+  _Inout_     EFI_DUMP_BUFFER  *DumpBuffer,
+  _In_        MemoryBlockType  Type,
+  _Outptr_    VOID             **BlockStart
+  );
 
 /**
   Allocates space for the given block type plus additional requested space.
@@ -97,16 +92,15 @@ EfiDumpBufferAllocateBlock(
                             of the allocated block.
 
   @return  TRUE on success, FALSE on failure (not enough space)
-  
+
 **/
 BOOLEAN
-EfiDumpBufferAllocateBlockEx(
-    _Inout_     EFI_DUMP_BUFFER*    DumpBuffer,
-    _In_        MemoryBlockType     Type,
-    _In_        UINT32              AdditionalSize,
-    _Outptr_    VOID**              BlockStart
-    );
-
+EfiDumpBufferAllocateBlockEx (
+  _Inout_     EFI_DUMP_BUFFER  *DumpBuffer,
+  _In_        MemoryBlockType  Type,
+  _In_        UINT32           AdditionalSize,
+  _Outptr_    VOID             **BlockStart
+  );
 
 /**
   Common bugcheck implemention for use when the context and exception record are known.
@@ -121,16 +115,15 @@ EfiDumpBufferAllocateBlockEx(
 
 **/
 VOID
-EfiBugCheckWithContext(
-    _In_        CONTEXT              *Context,
-    _In_opt_    EXCEPTION_RECORD     *ExceptionRecord,
-    _In_        UINT32                BugCheckCode,
-    _In_        UINTN                 Param1,
-    _In_        UINTN                 Param2,
-    _In_        UINTN                 Param3,
-    _In_        UINTN                 Param4
-    );
-
+EfiBugCheckWithContext (
+  _In_        CONTEXT           *Context,
+  _In_opt_    EXCEPTION_RECORD  *ExceptionRecord,
+  _In_        UINT32            BugCheckCode,
+  _In_        UINTN             Param1,
+  _In_        UINTN             Param2,
+  _In_        UINTN             Param3,
+  _In_        UINTN             Param4
+  );
 
 /**
   Creates the guest memory dump request structure
@@ -146,16 +139,15 @@ EfiBugCheckWithContext(
 
 **/
 EFI_STATUS
-EfiBuildCrashDump(
-    _In_        CONTEXT              *Context,
-    _In_opt_    EXCEPTION_RECORD     *ExceptionRecord,
-    _In_        UINT32                BugCheckCode,
-    _In_        UINTN                 Param1,
-    _In_        UINTN                 Param2,
-    _In_        UINTN                 Param3,
-    _In_        UINTN                 Param4
-    );
-
+EfiBuildCrashDump (
+  _In_        CONTEXT           *Context,
+  _In_opt_    EXCEPTION_RECORD  *ExceptionRecord,
+  _In_        UINT32            BugCheckCode,
+  _In_        UINTN             Param1,
+  _In_        UINTN             Param2,
+  _In_        UINTN             Param3,
+  _In_        UINTN             Param4
+  );
 
 /**
   Adds triage dump specific blocks to the global dump buffer
@@ -166,7 +158,7 @@ EfiBuildCrashDump(
   @return EFI_STATUS
 **/
 EFI_STATUS
-EfiCrashDumpAddTriageInfo(
-    _In_        CONTEXT              *Context,
-    _In_opt_    EXCEPTION_RECORD     *ExceptionRecord
-    );
+EfiCrashDumpAddTriageInfo (
+  _In_        CONTEXT           *Context,
+  _In_opt_    EXCEPTION_RECORD  *ExceptionRecord
+  );

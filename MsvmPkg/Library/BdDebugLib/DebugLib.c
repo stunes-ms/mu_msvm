@@ -29,40 +29,41 @@ Author:
 
 // -------------------------------------------------------------------- Defines
 
-#define DEBUG_PRINT_MAX_SIZE 1024
-#define STATUS_BREAKPOINT                ((NTSTATUS)0x80000003L)
+#define DEBUG_PRINT_MAX_SIZE  1024
+#define STATUS_BREAKPOINT     ((NTSTATUS)0x80000003L)
 
 // ------------------------------------------------------------------ Globals
 
-UINT32 BdDebugPrintComponentMask = 0;
-BD_DEBUG_TABLE *gBdDebugTable = NULL;
+UINT32          BdDebugPrintComponentMask = 0;
+BD_DEBUG_TABLE  *gBdDebugTable            = NULL;
 
 // ------------------------------------------------------------------ Functions
 
 RETURN_STATUS
 EFIAPI
 BdDebugLibConstructor (
-    VOID
-    )
+  VOID
+  )
 {
-    //
-    // BdDebugLib depends on the debug trap handlers being installed. This operation is
-    // complete by the time the constructor is called.
-    //
-    // Note that a NULL return value indicates that the debugger is not
-    // available.
-    //
-    gBdDebugTable = DebugService2(0, 0, BREAKPOINT_GET_TABLE);
-    return 0;
+  //
+  // BdDebugLib depends on the debug trap handlers being installed. This operation is
+  // complete by the time the constructor is called.
+  //
+  // Note that a NULL return value indicates that the debugger is not
+  // available.
+  //
+  gBdDebugTable = DebugService2 (0, 0, BREAKPOINT_GET_TABLE);
+  return 0;
 }
 
 VOID
 EFIAPI
-DebugPrint(
-    __in UINTN ErrorLevel,
-    __in CONST CHAR8 *String,
-    ...
-    )
+DebugPrint (
+  __in UINTN        ErrorLevel,
+  __in CONST CHAR8  *String,
+  ...
+  )
+
 /*++
 
 Routine Description:
@@ -91,46 +92,47 @@ Return value:
 
 --*/
 {
-    CHAR8 buffer[DEBUG_PRINT_MAX_SIZE];
-    VA_LIST marker;
+  CHAR8    buffer[DEBUG_PRINT_MAX_SIZE];
+  VA_LIST  marker;
 
-    //
-    // If Format is NULL, then ASSERT().
-    //
+  //
+  // If Format is NULL, then ASSERT().
+  //
 
-    ASSERT(String != NULL);
+  ASSERT (String != NULL);
 
-    //
-    // If there is no debugger or this trace is masked, then return
-    // immediately.
-    //
+  //
+  // If there is no debugger or this trace is masked, then return
+  // immediately.
+  //
 
-    if (gBdDebugTable == NULL ||
-        *gBdDebugTable->DebuggerNotPresent ||
-        ((BdDebugPrintComponentMask | *gBdDebugTable->DebuggerMask) & ErrorLevel) == 0)
-    {
-        return;
-    }
+  if ((gBdDebugTable == NULL) ||
+      *gBdDebugTable->DebuggerNotPresent ||
+      (((BdDebugPrintComponentMask | *gBdDebugTable->DebuggerMask) & ErrorLevel) == 0))
+  {
+    return;
+  }
 
-    //
-    //
-    // Convert the DEBUG() message to an ASCII String.
-    //
+  //
+  //
+  // Convert the DEBUG() message to an ASCII String.
+  //
 
-    VA_START(marker, String);
-    AsciiVSPrint(buffer, sizeof(buffer), String, marker);
-    VA_END (marker);
+  VA_START (marker, String);
+  AsciiVSPrint (buffer, sizeof (buffer), String, marker);
+  VA_END (marker);
 
-    DebugPrintString(buffer, sizeof(buffer));
+  DebugPrintString (buffer, sizeof (buffer));
 }
 
 VOID
 EFIAPI
 DebugAssert (
-  __in CONST CHAR8 *FileName,
-  __in UINTN LineNumber,
-  __in CONST CHAR8 *Description
+  __in CONST CHAR8  *FileName,
+  __in UINTN        LineNumber,
+  __in CONST CHAR8  *Description
   )
+
 /*++
 
 Routine Description:
@@ -153,22 +155,22 @@ Return Value:
 
 --*/
 {
-    UNREFERENCED_PARAMETER(FileName);
-    UNREFERENCED_PARAMETER(LineNumber);
-    UNREFERENCED_PARAMETER(Description);
+  UNREFERENCED_PARAMETER (FileName);
+  UNREFERENCED_PARAMETER (LineNumber);
+  UNREFERENCED_PARAMETER (Description);
 
-    if (gBdDebugTable && !*gBdDebugTable->DebuggerNotPresent)
-    {
-        NtAssert ();
-    }
+  if (gBdDebugTable && !*gBdDebugTable->DebuggerNotPresent) {
+    NtAssert ();
+  }
 }
 
 VOID *
 EFIAPI
 DebugClearMemory (
-    __out VOID  *Buffer,
-    __in UINTN  Length
-    )
+  __out VOID  *Buffer,
+  __in UINTN  Length
+  )
+
 /*++
 
 Routine Description:
@@ -195,17 +197,17 @@ Return Value:
 
 --*/
 {
-    UNREFERENCED_PARAMETER(Length);
+  UNREFERENCED_PARAMETER (Length);
 
-    return Buffer;
+  return Buffer;
 }
-
 
 BOOLEAN
 EFIAPI
 DebugAssertEnabled (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -222,23 +224,21 @@ Return Value:
 
 --*/
 {
-    if (gBdDebugTable == NULL ||
-        *gBdDebugTable->DebuggerNotPresent)
-    {
-        return FALSE;
-    }
-    else
-    {
-        return TRUE;
-    }
+  if ((gBdDebugTable == NULL) ||
+      *gBdDebugTable->DebuggerNotPresent)
+  {
+    return FALSE;
+  } else {
+    return TRUE;
+  }
 }
-
 
 BOOLEAN
 EFIAPI
 DebugPrintEnabled (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -255,23 +255,21 @@ Return Value:
 
 --*/
 {
-    if (gBdDebugTable == NULL ||
-        *gBdDebugTable->DebuggerNotPresent)
-    {
-        return FALSE;
-    }
-    else
-    {
-        return TRUE;
-    }
+  if ((gBdDebugTable == NULL) ||
+      *gBdDebugTable->DebuggerNotPresent)
+  {
+    return FALSE;
+  } else {
+    return TRUE;
+  }
 }
-
 
 BOOLEAN
 EFIAPI
 DebugCodeEnabled (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -288,15 +286,15 @@ Return Value:
 
 --*/
 {
-    return TRUE;
+  return TRUE;
 }
-
 
 BOOLEAN
 EFIAPI
 DebugClearMemoryEnabled (
-    VOID
-    )
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -313,15 +311,15 @@ Return Value:
 
 --*/
 {
-    return FALSE;
+  return FALSE;
 }
-
 
 BOOLEAN
 EFIAPI
-DebugPrintLevelEnabled(
-  IN  CONST UINTN        ErrorLevel
+DebugPrintLevelEnabled (
+  IN  CONST UINTN  ErrorLevel
   )
+
 /*++
 
 Routine Description:
@@ -341,16 +339,16 @@ Return Value:
 
 --*/
 {
-  return (BOOLEAN) ((ErrorLevel & PcdGet32(PcdDebugPrintErrorLevel)) != 0);
+  return (BOOLEAN)((ErrorLevel & PcdGet32 (PcdDebugPrintErrorLevel)) != 0);
 }
-
 
 VOID
 EFIAPI
-DebugPrintString(
-    __in_ecount(Length) CHAR8 *String,
-    __in UINTN Length
-    )
+DebugPrintString (
+  __in_ecount (Length) CHAR8  *String,
+  __in UINTN                  Length
+  )
+
 /*++
 
 Routine Description:
@@ -369,28 +367,29 @@ Return Value:
 
 --*/
 {
-    NTSTATUS status;
+  NTSTATUS  status;
 
-    if (gBdDebugTable != NULL &&
-        *gBdDebugTable->DebuggerNotPresent == FALSE)
-    {
-        status = (NTSTATUS)(UINTN)DebugService2(String,
-                                                (PVOID)Length,
-                                                BREAKPOINT_PRINT);
+  if ((gBdDebugTable != NULL) &&
+      (*gBdDebugTable->DebuggerNotPresent == FALSE))
+  {
+    status = (NTSTATUS)(UINTN)DebugService2 (
+                                String,
+                                (PVOID)Length,
+                                BREAKPOINT_PRINT
+                                );
 
-        if (status == STATUS_BREAKPOINT)
-        {
-            DebugBreakPointWithStatus(DBG_STATUS_CONTROL_C);
-        }
+    if (status == STATUS_BREAKPOINT) {
+      DebugBreakPointWithStatus (DBG_STATUS_CONTROL_C);
     }
+  }
 }
-
 
 VOID
 EFIAPI
-DebugPollDebugger(
-    VOID
-    )
+DebugPollDebugger (
+  VOID
+  )
+
 /*++
 
 Routine Description:
@@ -409,17 +408,19 @@ Return Value:
 
 --*/
 {
-    if ((gBdDebugTable != NULL) &&
-        (gBdDebugTable->PollBreakIn() != FALSE))
-    {
-        DebugBreakPointWithStatus(DBG_STATUS_CONTROL_C);
-    }
+  if ((gBdDebugTable != NULL) &&
+      (gBdDebugTable->PollBreakIn () != FALSE))
+  {
+    DebugBreakPointWithStatus (DBG_STATUS_CONTROL_C);
+  }
 }
 
 VOID
 EFIAPI
-DebugBreakPointWithStatus(
-    UINT32 Status)
+DebugBreakPointWithStatus (
+  UINT32  Status
+  )
+
 /*++
 
 Routine Description:
@@ -436,9 +437,7 @@ Return Value:
 
 --*/
 {
-    if (gBdDebugTable != NULL)
-    {
-        gBdDebugTable->BreakPointWithStatus(Status);
-    }
+  if (gBdDebugTable != NULL) {
+    gBdDebugTable->BreakPointWithStatus (Status);
+  }
 }
-

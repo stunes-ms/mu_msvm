@@ -24,8 +24,7 @@ PxeStop (
   )
 {
   // MS_HYP_CHANGE BEGIN
-  switch (Snp->Mode.State)
-  {
+  switch (Snp->Mode.State) {
     case EfiSimpleNetworkStarted:
       break;
 

@@ -21,12 +21,13 @@ Abstract:
 #include <Drivers/PL011Uart.h>
 
 VOID
-CpPortInit(
-    __out PCP_PORT Port,
-    __in PCP_PORT_ADDRESS Address,
-    __in CP_BAUD_RATE BaudRate,
-    __in CP_MODEM_CONTROL ModemControl
-    )
+CpPortInit (
+  __out PCP_PORT         Port,
+  __in PCP_PORT_ADDRESS  Address,
+  __in CP_BAUD_RATE      BaudRate,
+  __in CP_MODEM_CONTROL  ModemControl
+  )
+
 /*++
 
 Routine Description:
@@ -52,48 +53,47 @@ Return Value:
 
 --*/
 {
-    UINT64              baudRate;
-    UINT32              receiveFifoDepth;
-    EFI_PARITY_TYPE     parity;
-    UINT8               dataBits;
-    EFI_STOP_BITS_TYPE  stopBits;
+  UINT64              baudRate;
+  UINT32              receiveFifoDepth;
+  EFI_PARITY_TYPE     parity;
+  UINT8               dataBits;
+  EFI_STOP_BITS_TYPE  stopBits;
 
-    //
-    // Init the CP_PORT context.
-    //
+  //
+  // Init the CP_PORT context.
+  //
 
-    Port->Address = *Address;
-    Port->BaudRate = BaudRate;
+  Port->Address  = *Address;
+  Port->BaudRate = BaudRate;
 
-    //
-    // Init the UART
-    //
+  //
+  // Init the UART
+  //
 
-    baudRate = BaudRate;
-    receiveFifoDepth = 0;         // Use default FIFO depth
-    parity = 1;
-    dataBits = 1;
-    stopBits = 1;
+  baudRate         = BaudRate;
+  receiveFifoDepth = 0;           // Use default FIFO depth
+  parity           = 1;
+  dataBits         = 1;
+  stopBits         = 1;
 
-    PL011UartInitializePort (
-             Port->Address.MmioAddress,
-             24000000,
-             &baudRate,
-             &receiveFifoDepth,
-             &parity,
-             &dataBits,
-             &stopBits
-             );
-
+  PL011UartInitializePort (
+    Port->Address.MmioAddress,
+    24000000,
+    &baudRate,
+    &receiveFifoDepth,
+    &parity,
+    &dataBits,
+    &stopBits
+    );
 }
 
-
 CP_STATUS
-CpPortWrite(
-    __in PCP_PORT Port,
-    __in UINT8 Byte,
-    __in BOOLEAN BusyWait
-    )
+CpPortWrite (
+  __in PCP_PORT  Port,
+  __in UINT8     Byte,
+  __in BOOLEAN   BusyWait
+  )
+
 /*++
 
 Routine Description:
@@ -115,21 +115,20 @@ Return Value:
 
 --*/
 {
+  if (0 == PL011UartWrite (Port->Address.MmioAddress, &Byte, 1)) {
+    return CpStatusError;
+  }
 
-    if (0 == PL011UartWrite(Port->Address.MmioAddress, &Byte, 1))
-    {
-        return CpStatusError;
-    }
-    return CpStatusSuccess;
+  return CpStatusSuccess;
 }
 
-
 CP_STATUS
-CpPortRead(
-    __in PCP_PORT Port,
-    __out PUINT8 Byte,
-    __in BOOLEAN WaitForByte
-    )
+CpPortRead (
+  __in PCP_PORT  Port,
+  __out PUINT8   Byte,
+  __in BOOLEAN   WaitForByte
+  )
+
 /*++
 
 Routine Description:
@@ -156,30 +155,25 @@ Return Value:
 
 --*/
 {
-    UINT32 limit;
-    UINT32 try;
+  UINT32  limit;
+  UINT32  try;
 
-    if (Port->Address.Type == CpPortTypeUninitialized)
-    {
-        return CpStatusNoData;
-    }
-
-    limit = WaitForByte ? TIMEOUT_COUNT : 1;
-
-    for (try = 1; try <= limit; try++)
-    {
-        if (PL011UartPoll(Port->Address.MmioAddress))
-        {
-            PL011UartRead(Port->Address.MmioAddress, Byte, 1);
-            if (try > 1)
-            {
-                BdSerialPrint("CpPortRead: success after %lu tries\n", try);
-            }
-            return CpStatusSuccess;
-        }
-    }
-
+  if (Port->Address.Type == CpPortTypeUninitialized) {
     return CpStatusNoData;
+  }
+
+  limit = WaitForByte ? TIMEOUT_COUNT : 1;
+
+  for (try = 1; try <= limit; try++) {
+    if (PL011UartPoll (Port->Address.MmioAddress)) {
+      PL011UartRead (Port->Address.MmioAddress, Byte, 1);
+      if (try > 1) {
+        BdSerialPrint ("CpPortRead: success after %lu tries\n", try);
+      }
+
+      return CpStatusSuccess;
+    }
+  }
+
+  return CpStatusNoData;
 }
-
-

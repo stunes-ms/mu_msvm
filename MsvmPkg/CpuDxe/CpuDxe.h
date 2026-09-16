@@ -237,6 +237,7 @@ CpuSetMemoryAttributes (
   );
 
 // MS_HYP_CHANGE BEGIN
+
 /**
   Waits for an interrupt to arrive, then enables CPU interrupts.
 
@@ -248,8 +249,9 @@ CpuSetMemoryAttributes (
 EFI_STATUS
 EFIAPI
 CpuWaitForAndEnableInterrupt (
-  IN EFI_CPU2_PROTOCOL          *This
+  IN EFI_CPU2_PROTOCOL  *This
   );
+
 // MS_HYP_CHANGE END
 
 /**

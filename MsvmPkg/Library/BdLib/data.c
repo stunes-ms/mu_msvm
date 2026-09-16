@@ -24,20 +24,20 @@ Author:
 // Breakpoint instruction.
 //
 
-BD_BREAKPOINT_TYPE BdBreakpointInstruction;
+BD_BREAKPOINT_TYPE  BdBreakpointInstruction;
 
 //
 // Break point table.
 //
 
-BREAKPOINT_ENTRY BdBreakpointTable[BREAKPOINT_TABLE_SIZE] = {0};
+BREAKPOINT_ENTRY  BdBreakpointTable[BREAKPOINT_TABLE_SIZE] = { 0 };
 
 //
 // Control C pressed and control C pending.
 //
 
-LOGICAL BdControlCPending = FALSE;
-LOGICAL BdControlCPressed = FALSE;
+LOGICAL  BdControlCPending = FALSE;
+LOGICAL  BdControlCPressed = FALSE;
 
 //
 // The trap handlers that fundamentally enable the boot debugger are managed
@@ -49,13 +49,13 @@ LOGICAL BdControlCPressed = FALSE;
 // N.B. All updates to this flag are applied by architecture specific code.
 //
 
-LOGICAL BdArchBlockDebuggerOperation = TRUE;
+LOGICAL  BdArchBlockDebuggerOperation = TRUE;
 
 //
 // Debugger not present.
 //
 
-volatile UINT32 BdDebuggerNotPresent = FALSE;
+volatile UINT32  BdDebuggerNotPresent = FALSE;
 
 //
 // Message buffer.
@@ -63,33 +63,33 @@ volatile UINT32 BdDebuggerNotPresent = FALSE;
 // N.B. The message buffer size is guaranteed to be 0 mod 8.
 //
 
-UINT64 BdMessageBuffer[BD_MESSAGE_BUFFER_SIZE / 8];
+UINT64  BdMessageBuffer[BD_MESSAGE_BUFFER_SIZE / 8];
 
 //
 // Next packet id to send and next packet id to expect.
 //
 
-UINT32 BdPacketIdExpected;
-UINT32 BdNextPacketIdToSend;
+UINT32  BdPacketIdExpected;
+UINT32  BdNextPacketIdToSend;
 
 //
 // Processor control block used to saved processor state.
 //
 
-PKPRCB BdPrcb;
+PKPRCB  BdPrcb;
 
 //
 // Processor control region structure.
 //
 
-KPCR BdPcr;
+KPCR  BdPcr;
 
 //
 // Number of retries and the retry count.
 //
 
-UINT32 BdNumberRetries = 5;
-UINT32 BdRetryCount = 5;
+UINT32  BdNumberRetries = 5;
+UINT32  BdRetryCount    = 5;
 
 //
 // NT build number.
@@ -97,11 +97,11 @@ UINT32 BdRetryCount = 5;
 
 #if DBG
 
-const UINT32 NtBuildNumber = VER_PRODUCTBUILD | 0xc0000000;
+const UINT32  NtBuildNumber = VER_PRODUCTBUILD | 0xc0000000;
 
 #else
 
-const UINT32 NtBuildNumber = VER_PRODUCTBUILD | 0xf0000000;
+const UINT32  NtBuildNumber = VER_PRODUCTBUILD | 0xf0000000;
 
 #endif
 
@@ -109,18 +109,18 @@ const UINT32 NtBuildNumber = VER_PRODUCTBUILD | 0xf0000000;
 // Maximum KD transport packet size.
 //
 
-UINT32 BdTransportMaxPacketSize;
+UINT32  BdTransportMaxPacketSize;
 
 //
 // DebugPrint filter to OR with the per-component mask.
 //
 
-volatile UINT32 BdDebugPrintGlobalMask;
+volatile UINT32  BdDebugPrintGlobalMask;
 
 //
 //  Indicates if the debugger has been fully initialized.
 //
-BOOLEAN BdSubsystemInitialized = FALSE;
+BOOLEAN  BdSubsystemInitialized = FALSE;
 
 //
 // Indicates whether or not the debugger subsystem
@@ -128,20 +128,18 @@ BOOLEAN BdSubsystemInitialized = FALSE;
 // BIOS_CONFIG_FLAGS_ENABLE_DEBUGGER flag which can be set
 // in the bios_flags in the VMs configuration file.
 //
-BOOLEAN BdSubsystemEnabled = FALSE;
+BOOLEAN  BdSubsystemEnabled = FALSE;
 
 //
 // Context sent flag.  Prevents the debugger from setting a context that it has
 // not yet read from the target machine.
 //
 
-BOOLEAN BdpContextSent;
+BOOLEAN  BdpContextSent;
 
 //
 // Used to track unloaded UEFI modules.
 //
 //
-ULONG BdLastUnloadedModule = 0;
-EFI_UNLOADED_MODULE BdUnloadedModules[BD_MAX_UNLOADED_MODULES];
-
-
+ULONG                BdLastUnloadedModule = 0;
+EFI_UNLOADED_MODULE  BdUnloadedModules[BD_MAX_UNLOADED_MODULES];

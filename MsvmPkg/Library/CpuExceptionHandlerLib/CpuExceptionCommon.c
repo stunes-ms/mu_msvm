@@ -12,8 +12,8 @@
 
 // MS_HYP_CHANGE BEGIN
 #include <Hv/HvGuestMsr.h>
-CHAR8 mDebugBuffer[HV_CRASH_MAXIMUM_MESSAGE_SIZE];
-UINTN mDebugCursor;
+CHAR8  mDebugBuffer[HV_CRASH_MAXIMUM_MESSAGE_SIZE];
+UINTN  mDebugCursor;
 // MS_HYP_CHANGE END
 
 //
@@ -102,6 +102,7 @@ InternalPrintMessage (
   CHAR8    Buffer[MAX_DEBUG_MESSAGE_LENGTH];
   VA_LIST  Marker;
   UINTN    Bytes;  // MS_HYP_CHANGE
+
   //
   // Convert the message to an ASCII String
   //
@@ -113,11 +114,11 @@ InternalPrintMessage (
   //
   // Send the print string to debug
   //
-  DEBUG((DEBUG_ERROR, "%a", Buffer));
+  DEBUG ((DEBUG_ERROR, "%a", Buffer));
 
   // Copy to the debug page, if it fits
-  Bytes = MIN(Bytes, (sizeof mDebugBuffer) - (sizeof(mDebugBuffer[0]) * mDebugCursor));
-  CopyMem(&mDebugBuffer[mDebugCursor], &Buffer, Bytes);
+  Bytes = MIN (Bytes, (sizeof mDebugBuffer) - (sizeof (mDebugBuffer[0]) * mDebugCursor));
+  CopyMem (&mDebugBuffer[mDebugCursor], &Buffer, Bytes);
   mDebugCursor += Bytes;
   // MS_HYP_CHANGE END
 }

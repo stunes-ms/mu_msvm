@@ -18,13 +18,13 @@ Author:
 
 #include "bd.h"
 
-#define END_OF_CONTROL_SPACE (sizeof(KPROCESSOR_STATE))
+#define END_OF_CONTROL_SPACE  (sizeof(KPROCESSOR_STATE))
 
 VOID
 BdSetContextState (
-    __in PDBGKD_ANY_WAIT_STATE_CHANGE WaitStateChange,
-    __in PCONTEXT ContextRecord
-    )
+  __in PDBGKD_ANY_WAIT_STATE_CHANGE  WaitStateChange,
+  __in PCONTEXT                      ContextRecord
+  )
 
 /*++
 
@@ -44,23 +44,21 @@ Return Value:
     None.
 
 --*/
-
 {
+  //
+  // Copy special registers for the ARM64
+  //
 
-    //
-    // Copy special registers for the ARM64
-    //
+  WaitStateChange->ControlReport.Cpsr = ContextRecord->Cpsr;
 
-    WaitStateChange->ControlReport.Cpsr = ContextRecord->Cpsr;
-
-    return;
+  return;
 }
 
 VOID
 BdGetStateChange (
-    __in PDBGKD_MANIPULATE_STATE64 ManipulateState,
-    __in PCONTEXT ContextRecord
-    )
+  __in PDBGKD_MANIPULATE_STATE64  ManipulateState,
+  __in PCONTEXT                   ContextRecord
+  )
 
 /*++
 
@@ -79,38 +77,33 @@ Return Value:
     None.
 
 --*/
-
 {
+  //
+  // If the status of the manipulate state message was successful, then
+  // extract the continuation control information.
+  //
 
+  if (NT_SUCCESS (ManipulateState->u.Continue2.ContinueStatus) != FALSE) {
     //
-    // If the status of the manipulate state message was successful, then
-    // extract the continuation control information.
+    // Set or clear the TF flag in the EFLAGS field of the context record.
     //
 
-    if (NT_SUCCESS(ManipulateState->u.Continue2.ContinueStatus) != FALSE) {
-
-        //
-        // Set or clear the TF flag in the EFLAGS field of the context record.
-        //
-
-        if (ManipulateState->u.Continue2.ControlSet.TraceFlag != FALSE) {
-            ContextRecord->Cpsr |= CPSR_SS;
-
-        } else {
-            ContextRecord->Cpsr &= ~CPSR_SS;
-
-        }
-
+    if (ManipulateState->u.Continue2.ControlSet.TraceFlag != FALSE) {
+      ContextRecord->Cpsr |= CPSR_SS;
+    } else {
+      ContextRecord->Cpsr &= ~CPSR_SS;
     }
+  }
 
-    return;
+  return;
 }
 
 VOID
 BdSetStateChange (
-    __in PDBGKD_ANY_WAIT_STATE_CHANGE WaitStateChange,
-    __in PCONTEXT ContextRecord
-    )
+  __in PDBGKD_ANY_WAIT_STATE_CHANGE  WaitStateChange,
+  __in PCONTEXT                      ContextRecord
+  )
+
 /*++
 
 Routine Description:
@@ -129,14 +122,15 @@ Return Value:
 
 --*/
 {
-    BdSetContextState(WaitStateChange, ContextRecord);
+  BdSetContextState (WaitStateChange, ContextRecord);
 }
 
 VOID
 BdReadControlSpace (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __out PSTRING AdditionalData
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __out PSTRING                   AdditionalData
+  )
+
 /*++
 
 Routine Description:
@@ -156,54 +150,59 @@ Return Value:
 
 --*/
 {
-    PDBGKD_READ_MEMORY64 a = &m->u.ReadMemory;
-    ULONG Length;
-    STRING MessageHeader;
+  PDBGKD_READ_MEMORY64  a = &m->u.ReadMemory;
+  ULONG                 Length;
+  STRING                MessageHeader;
 
-    //ASSERT(AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
-    __analysis_assume(AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
+  // ASSERT(AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
+  __analysis_assume (AdditionalData->MaximumLength == BD_MESSAGE_BUFFER_SIZE);
 
-    //
-    // If the specified control registers are within control space, then
-    // read the specified space and return a success status. Otherwise,
-    // return an unsuccessful status.
-    //
+  //
+  // If the specified control registers are within control space, then
+  // read the specified space and return a success status. Otherwise,
+  // return an unsuccessful status.
+  //
 
-    Length = MIN(a->TransferCount,
-                 PACKET_MAX_SIZE - sizeof(DBGKD_MANIPULATE_STATE64));
+  Length = MIN (
+             a->TransferCount,
+             PACKET_MAX_SIZE - sizeof (DBGKD_MANIPULATE_STATE64)
+             );
 
-    if (((UINTN)a->TargetBaseAddress + Length) <= END_OF_CONTROL_SPACE) {
-        BdCopyMemory(AdditionalData->Buffer,
-                     Add2Ptr(&BdPrcb->ProcessorState, a->TargetBaseAddress),
-                     Length);
+  if (((UINTN)a->TargetBaseAddress + Length) <= END_OF_CONTROL_SPACE) {
+    BdCopyMemory (
+      AdditionalData->Buffer,
+      Add2Ptr (&BdPrcb->ProcessorState, a->TargetBaseAddress),
+      Length
+      );
 
-        m->ReturnStatus = STATUS_SUCCESS;
-        a->ActualBytesRead = Length;
-        AdditionalData->Length = (USHORT)Length;
+    m->ReturnStatus        = STATUS_SUCCESS;
+    a->ActualBytesRead     = Length;
+    AdditionalData->Length = (USHORT)Length;
+  } else {
+    m->ReturnStatus        = STATUS_UNSUCCESSFUL;
+    a->ActualBytesRead     = 0;
+    AdditionalData->Length = 0;
+  }
 
-    } else {
+  //
+  // Send reply packet.
+  //
 
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-        a->ActualBytesRead = 0;
-        AdditionalData->Length = 0;
-    }
-
-    //
-    // Send reply packet.
-    //
-
-    MessageHeader.Length = sizeof(*m);
-    MessageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                 &MessageHeader,
-                 AdditionalData);
+  MessageHeader.Length = sizeof (*m);
+  MessageHeader.Buffer = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &MessageHeader,
+    AdditionalData
+    );
 }
 
 VOID
 BdWriteControlSpace (
-    __in PDBGKD_MANIPULATE_STATE64 m,
-    __in PSTRING AdditionalData
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m,
+  __in PSTRING                    AdditionalData
+  )
+
 /*++
 
 Routine Description:
@@ -222,46 +221,49 @@ Return Value:
 
 --*/
 {
-    PDBGKD_WRITE_MEMORY64 a = &m->u.WriteMemory;
-    ULONG Length;
-    STRING MessageHeader;
+  PDBGKD_WRITE_MEMORY64  a = &m->u.WriteMemory;
+  ULONG                  Length;
+  STRING                 MessageHeader;
 
-    //
-    // If the specified control registers are within control space, then
-    // write the specified space and return a success status. Otherwise,
-    // return an unsuccessful status.
-    //
+  //
+  // If the specified control registers are within control space, then
+  // write the specified space and return a success status. Otherwise,
+  // return an unsuccessful status.
+  //
 
-    Length = MIN(a->TransferCount, AdditionalData->Length);
-    if (((UINTN)a->TargetBaseAddress + Length) <= END_OF_CONTROL_SPACE) {
-        BdCopyMemory(Add2Ptr(&BdPrcb->ProcessorState, a->TargetBaseAddress),
-                     AdditionalData->Buffer,
-                     Length);
+  Length = MIN (a->TransferCount, AdditionalData->Length);
+  if (((UINTN)a->TargetBaseAddress + Length) <= END_OF_CONTROL_SPACE) {
+    BdCopyMemory (
+      Add2Ptr (&BdPrcb->ProcessorState, a->TargetBaseAddress),
+      AdditionalData->Buffer,
+      Length
+      );
 
-        m->ReturnStatus = STATUS_SUCCESS;
-        a->ActualBytesWritten = Length;
+    m->ReturnStatus       = STATUS_SUCCESS;
+    a->ActualBytesWritten = Length;
+  } else {
+    m->ReturnStatus       = STATUS_UNSUCCESSFUL;
+    a->ActualBytesWritten = 0;
+  }
 
-    } else {
+  //
+  // Send reply message.
+  //
 
-        m->ReturnStatus = STATUS_UNSUCCESSFUL;
-        a->ActualBytesWritten = 0;
-    }
-
-    //
-    // Send reply message.
-    //
-
-    MessageHeader.Length = sizeof(*m);
-    MessageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                 &MessageHeader,
-                 NULL);
+  MessageHeader.Length = sizeof (*m);
+  MessageHeader.Buffer = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &MessageHeader,
+    NULL
+    );
 }
 
 VOID
 BdReadIoSpace (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m
+  )
+
 /*++
 
 Routine Description:
@@ -278,25 +280,28 @@ Return Value:
 
 --*/
 {
-    STRING MessageHeader;
+  STRING  MessageHeader;
 
-    m->ReturnStatus = STATUS_INVALID_PARAMETER;
+  m->ReturnStatus = STATUS_INVALID_PARAMETER;
 
-    //
-    // Send reply packet.
-    //
+  //
+  // Send reply packet.
+  //
 
-    MessageHeader.Length = sizeof(*m);
-    MessageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                 &MessageHeader,
-                 NULL);
+  MessageHeader.Length = sizeof (*m);
+  MessageHeader.Buffer = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &MessageHeader,
+    NULL
+    );
 }
 
 VOID
 BdWriteIoSpace (
-    __in PDBGKD_MANIPULATE_STATE64 m
-    )
+  __in PDBGKD_MANIPULATE_STATE64  m
+  )
+
 /*++
 
 Routine Description:
@@ -313,21 +318,23 @@ Return Value:
 
 --*/
 {
-    STRING MessageHeader;
+  STRING  MessageHeader;
 
-    //
-    // Case on data size and check alignment.
-    //
+  //
+  // Case on data size and check alignment.
+  //
 
-    m->ReturnStatus = STATUS_INVALID_PARAMETER;
+  m->ReturnStatus = STATUS_INVALID_PARAMETER;
 
-    //
-    // Send reply packet.
-    //
+  //
+  // Send reply packet.
+  //
 
-    MessageHeader.Length = sizeof(*m);
-    MessageHeader.Buffer = (PCHAR)m;
-    BdSendPacket(PACKET_TYPE_KD_STATE_MANIPULATE,
-                 &MessageHeader,
-                 NULL);
+  MessageHeader.Length = sizeof (*m);
+  MessageHeader.Buffer = (PCHAR)m;
+  BdSendPacket (
+    PACKET_TYPE_KD_STATE_MANIPULATE,
+    &MessageHeader,
+    NULL
+    );
 }
