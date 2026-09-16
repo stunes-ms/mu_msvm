@@ -36,6 +36,7 @@ extends:
     stages:
     - stage: Build
       jobs:
+      - template: .azuredevops/pipelines/OneBranch/source-checks.yml@self
       - template: .azuredevops/pipelines/OneBranch/data/matrix.yml@self
         parameters:
           pipeline: ${{parameters.pipeline}}
