@@ -7,9 +7,11 @@ jobs:
     WindowsContainerImage: onebranch.azurecr.io/windows/ltsc2022/vse2022:latest
     ScriptsDir: .azuredevops/pipelines/OneBranch/scripts
     GIT_TERMINAL_PROMPT: '0'
-    GIT_CONFIG_COUNT: '1'
+    GIT_CONFIG_COUNT: '2'
     GIT_CONFIG_KEY_0: core.autocrlf
     GIT_CONFIG_VALUE_0: 'false'
+    GIT_CONFIG_KEY_1: core.longpaths
+    GIT_CONFIG_VALUE_1: 'true'
     ob_outputDirectory: $(Build.ArtifactStagingDirectory)/SOURCE_CHECKS
     ob_nugetPublishing_enabled: false
     ob_createvpack_enabled: false
@@ -28,7 +30,6 @@ jobs:
 
   - script: python $(ScriptsDir)/source_checks.py --setup
     displayName: Run Stuart Source Checks
-    continueOnError: true
 
   - task: PublishTestResults@2
     displayName: Publish Source Check Results
@@ -37,7 +38,7 @@ jobs:
       testResultsFormat: JUnit
       testResultsFiles: Build/TestSuites.xml
       testRunTitle: Stuart Source Checks
-      failTaskOnFailedTests: false
+      failTaskOnFailedTests: true
 
   - task: CopyFiles@2
     displayName: Stage Source Check Logs
@@ -47,6 +48,7 @@ jobs:
       SourceFolder: Build
       Contents: |
         CI_BUILDLOG.*
+        SETUPLOG.*
         UPDATE_LOG.*
         TestSuites.xml
         MsvmPkg/**

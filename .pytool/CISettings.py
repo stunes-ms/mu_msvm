@@ -6,13 +6,16 @@
 ##
 
 import logging
-import os
+from pathlib import Path
 
 from edk2toolext.invocables.edk2_ci_build import CiBuildSettingsManager
+from edk2toolext.invocables.edk2_setup import RequiredSubmodule, SetupSettingsManager
 from edk2toolext.invocables.edk2_update import UpdateSettingsManager
 
+WORKSPACE_ROOT = str(Path(__file__).parent.parent)
 
-class Settings(CiBuildSettingsManager, UpdateSettingsManager):
+
+class Settings(CiBuildSettingsManager, SetupSettingsManager, UpdateSettingsManager):
     def __init__(self):
         self.ActualPackages = []
         self.ActualTargets = []
@@ -54,13 +57,19 @@ class Settings(CiBuildSettingsManager, UpdateSettingsManager):
     def GetDependencies(self):
         return []
 
+    def GetRequiredSubmodules(self):
+        return (
+            RequiredSubmodule("MU_BASECORE"),
+            RequiredSubmodule("Common/MU"),
+            RequiredSubmodule("Feature/DEBUGGER"),
+            RequiredSubmodule("Common/PATINA_EDK2"),
+        )
+
     def GetPackagesPath(self):
-        workspace = self.GetWorkspaceRoot()
-        package_roots = ("", "MU_BASECORE", "Common/MU", "Feature/DEBUGGER")
-        return [os.path.join(workspace, path) for path in package_roots]
+        return (".", "MU_BASECORE", "Common/MU", "Feature/DEBUGGER", "Common/PATINA_EDK2")
 
     def GetWorkspaceRoot(self):
-        return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        return WORKSPACE_ROOT
 
     def GetName(self):
         return "MuMsvmSourceChecks"

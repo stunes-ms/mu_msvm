@@ -25,6 +25,7 @@ parameters:
 jobs:
 - ${{each Build in parameters.Builds}}:
   - job: ${{Build.Target}}_${{Build.Arch}}_${{Build.ToolChainTag}}${{iif(ne(Build.Salt, ''), format('_{0}', Build.Salt), '')}}
+    dependsOn: SourceChecks
     displayName: ${{Build.Pool}} ${{Build.Arch}} ${{Build.Target}} ${{Build.ToolChainTag}}${{iif(eq(coalesce(Build.ClangWindows, false), true), ' (WinOrg)', '')}}
     pool:
       type: ${{Build.Pool}}

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ci_common import die, run
 
-_DEFAULT_PIP_REQUIREMENTS = "pip_requirement_stable.txt"
+_DEFAULT_PIP_REQUIREMENTS = "pip-requirements.txt"
 
 
 def main() -> None:

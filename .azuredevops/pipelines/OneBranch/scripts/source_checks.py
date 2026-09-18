@@ -23,8 +23,13 @@ def main() -> None:
     try:
         if args.setup:
             run("Install Python dependencies", [
-                sys.executable, "-m", "pip", "install", "-r", "pip_requirement_stable.txt",
+                sys.executable, "-m", "pip", "install", "-r", "pip-requirements.txt",
             ])
+            # Prefer "stuart_setup -c .pytool/CISettings.py" so shared settings own setup.
+            # Its recursive checkout reached libspdm's GitLab-hosted cmocka dependency,
+            # which the OneBranch agent could not download (build 157900552).
+            # These source checks use top-level repositories; restore Stuart setup
+            # once fresh hosted agents can resolve all declared nested dependencies.
             run("Initialize source-check submodules", [
                 "git", "-c", "core.autocrlf=false", "submodule", "update", "--init",
             ])

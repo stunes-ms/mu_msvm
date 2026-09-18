@@ -1,2 +1,5 @@
 # Change all LF line endings to CRLF
 50b2d8968055e8570f6673317307ba44df06b44d
+
+# Apply Uncrustify formatting
+4bbc325439a6ad2dfafdb3f9d6208f71c79cab4f
