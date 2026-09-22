@@ -131,6 +131,8 @@ jobs:
         --arch ${{Build.Arch}} --target ${{Build.Target}} --tool-chain-tag ${{Build.ToolChainTag}}
         --extra "${{coalesce(Build.Extra, '')}}" --platform-pkg $(PlatformPkg)
       displayName: Build
+      env:
+        OFFICIAL_BUILD: ${{iif(eq(parameters.pipeline, 'Official'), '1', '')}}
 
     # =========================================================================
     # Artifact staging

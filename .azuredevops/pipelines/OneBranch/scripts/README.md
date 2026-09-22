@@ -13,6 +13,14 @@ Python entrypoints used by `.azuredevops/pipelines/OneBranch/jobs.yml`.
 - `get_vpack_name.py`: reference implementation for vpack naming
 - `source_checks.py`: updates CI dependencies and runs MsvmPkg source checks
 
+## Firmware Version Flags
+
+The build step sets `OFFICIAL_BUILD=1` for the Official pipeline (triggered on
+`official/*`) and clears it for PR validation. This is the OneBranch equivalent
+of the upstream GitHub main-branch build flag. `FirmwareVersionBlob` records it
+in both the embedded firmware version record and `PcdMsvmFirmwareFlags`.
+Local builds remain unofficial unless `OFFICIAL_BUILD` is explicitly set.
+
 ## Local usage
 
 Run one local build variant from repo root:

@@ -1,4 +1,4 @@
-"""Verify source-check orchestration and the enforced pipeline contract."""
+"""Verify source-check orchestration and OneBranch pipeline contracts."""
 
 from __future__ import annotations
 
@@ -95,6 +95,17 @@ def test_pipeline_contract() -> None:
     assert "SETUPLOG.*" in staging["inputs"]["Contents"].splitlines()
     assert steps[-1]["script"].endswith("set_repo_auth.py unset")
     assert steps[-1]["condition"] == "always()"
+
+
+@pytest.mark.parametrize("entrypoint,pipeline", [("CI-Build.yaml", "Official"), ("PR-Build.yaml", "PR")])
+def test_firmware_official_build_environment(entrypoint: str, pipeline: str) -> None:
+    """Only the Official pipeline may mark firmware version records as official."""
+    entry = yaml.safe_load((_ONEBRANCH / entrypoint).read_text())
+    assert entry["extends"]["parameters"]["pipeline"] == pipeline
+    builds = yaml.safe_load((_ONEBRANCH / "jobs.yml").read_text())
+    build_job = next(iter(builds["jobs"][0].values()))[0]
+    build_step = next(step for step in build_job["steps"] if step.get("displayName") == "Build")
+    assert build_step["env"]["OFFICIAL_BUILD"] == "${{iif(eq(parameters.pipeline, 'Official'), '1', '')}}"
 
 
 def test_no_checks_are_audit_only() -> None:
