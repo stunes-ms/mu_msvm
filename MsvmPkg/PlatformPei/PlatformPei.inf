@@ -94,8 +94,6 @@
     gMsvmPkgTokenSpaceGuid.PcdFdSize
     gMsvmPkgTokenSpaceGuid.PcdFvBaseAddress
     gMsvmPkgTokenSpaceGuid.PcdFvSize
-    gMsvmPkgTokenSpaceGuid.PcdDxeFvBaseAddress
-    gMsvmPkgTokenSpaceGuid.PcdDxeFvSize
     gMsvmPkgTokenSpaceGuid.PcdMsvmFirmwareInterfaceVersionMajor
     gMsvmPkgTokenSpaceGuid.PcdMsvmFirmwareInterfaceVersionMinor
     gMsvmPkgTokenSpaceGuid.PcdMsvmFirmwareBaseVersion
