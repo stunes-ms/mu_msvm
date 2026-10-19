@@ -107,6 +107,7 @@
   EfiDiagnosticsLib|MsvmPkg/Library/EfiDiagnosticsLib/EfiDiagnosticsLib.inf
   FltUsedLib|MsCorePkg/Library/FltUsedLib/FltUsedLib.inf
   FrameBufferBltLib|MdeModulePkg/Library/FrameBufferBltLib/FrameBufferBltLib.inf
+  GptLib|MdeModulePkg/Library/GptLib/GptLib.inf
   Hash2CryptoLib|SecurityPkg/Library/DxeHash2CryptoLib/DxeHash2CryptoLib.inf
   HostVisibilityLib|MsvmPkg/Library/HostVisibilityLib/HostVisibilityLib.inf
   HwResetSystemLib|MsvmPkg/Library/ResetSystemLib/ResetSystemLib.inf
@@ -891,8 +892,11 @@
       NULL|MsvmPkg/Library/DxeImageVerificationLib/DxeImageVerificationLib.inf
       NULL|SecurityPkg/Library/DxeTpm2MeasureBootLib/DxeTpm2MeasureBootLib.inf
   }
+!if $(USE_LEGACY_C_CORE) == TRUE
   MsvmPkg/CpuDxe/CpuDxe.inf
+!else
   PatinaPkg/MpDxe/MpDxe.inf
+!endif
   MdeModulePkg/Universal/Metronome/Metronome.inf
   MdeModulePkg/Universal/HiiDatabaseDxe/HiiDatabaseDxe.inf
   MdeModulePkg/Universal/SetupBrowserDxe/SetupBrowserDxe.inf
