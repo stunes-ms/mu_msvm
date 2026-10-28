@@ -14,20 +14,59 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from get_vpack_name import get_vpack_name  # noqa: E402
 
 
-class TestProductionVS2022:
-    """Production rows: Official pipeline, VS2022, no salt — no .Test suffix."""
+class TestProductionNames:
+    """Production package names remain independent of the selected toolchain."""
 
     def test_official_x64_debug_no_test_suffix(self) -> None:
         assert get_vpack_name("MsvmPkgX64", "Official", "X64", "DEBUG") == "MsvmPkgX64.mscoreuefi.X64.DEBUG"
 
     def test_official_x64_release_no_test_suffix(self) -> None:
         assert get_vpack_name("MsvmPkgX64", "Official", "X64", "RELEASE") == "MsvmPkgX64.mscoreuefi.X64.RELEASE"
+
+
+class TestProductionMatrix:
+    @pytest.mark.parametrize("arch,target", [("X64", "DEBUG"), ("X64", "RELEASE"), ("AARCH64", "RELEASE")])
+    def test_production_uses_windows_org_clang_with_existing_name(self, arch: str, target: str) -> None:
+        onebranch = Path(__file__).resolve().parents[2]
+        matrix = yaml.safe_load((onebranch / "data/matrix.yml").read_text())
+        builds = next(param["default"] for param in matrix["parameters"] if param["name"] == "Builds")
+        production = [row for row in builds if row["Arch"] == arch and row["Target"] == target and not row.get("Salt")]
+        assert len(production) == 1
+        build = production[0]
+        assert build["Pool"] == "Windows"
+        assert build["ToolChainTag"] == "CLANGPDB"
+        assert build["ClangWindows"] is True
+        assert build["Env"]["CLANG_BIN"] == "$(CLANGWIN_BIN)/"
+        expected_extra = "BLD_*_USE_LEGACY_C_CORE=TRUE"
+        if target == "DEBUG":
+            expected_extra += " BLD_*_LEGACY_DEBUGGER=1"
+        assert build["Extra"] == expected_extra
+        assert get_vpack_name("R", "Official", build["Arch"], build["Target"], build.get("Salt", "")) == f"R.mscoreuefi.{arch}.{target}"
+
+    @pytest.mark.parametrize("target,salt", [("DEBUG", "XDV"), ("RELEASE", "XRV")])
+    def test_vs2022_is_salted_and_package_names_are_unique(self, target: str, salt: str) -> None:
+        onebranch = Path(__file__).resolve().parents[2]
+        matrix = yaml.safe_load((onebranch / "data/matrix.yml").read_text())
+        builds = next(param["default"] for param in matrix["parameters"] if param["name"] == "Builds")
+        build = next(row for row in builds if row["Arch"] == "X64" and row["Target"] == target and row["ToolChainTag"] == "VS2022")
+        assert build["Salt"] == salt
+        assert get_vpack_name("R", "Official", "X64", build["Target"], build["Salt"]) == f"R.mscoreuefi.X64.{target}.{salt}.Test"
+        names = [get_vpack_name("R", "Official", row["Arch"], row["Target"], row.get("Salt", "")) for row in builds]
+        assert len(names) == len(set(names))
+
+    def test_nuget_uses_vpack_package_id(self) -> None:
+        onebranch = Path(__file__).resolve().parents[2]
+        jobs = yaml.safe_load((onebranch / "jobs.yml").read_text())
+        job = next(iter(jobs["jobs"][0].values()))[0]
+        pack = next(step for step in job["steps"] if step.get("task") == "NuGetCommand@2")
+        assert pack["inputs"]["buildProperties"].startswith("id=$(ob_createvpack_packagename);")
 
 
 class TestPRPipeline:
