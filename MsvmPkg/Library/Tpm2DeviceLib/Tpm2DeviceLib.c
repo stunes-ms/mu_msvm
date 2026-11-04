@@ -17,7 +17,6 @@
 #include <IndustryStandard/Tpm20.h>
 #include <IndustryStandard/Tpm2Acpi.h>
 
-#include <Library/Tpm2DebugLib.h>
 #include <TpmInterface.h>               // Definitions specific to Hyper-V VDev.
 
 #pragma pack(push,1)
@@ -192,12 +191,6 @@ Return Value:
         goto Cleanup;
     }
 
-    DEBUG_CODE (
-      // MS_CHANGE [BEGIN]
-      DumpTpmInputBlock( InputParameterBlockSize, InputParameterBlock );
-      // MS_CHANGE [END]
-    );
-
     // Copy command to command buffer.
     CopyMem(mCommandBuffer, InputParameterBlock, InputParameterBlockSize);
 
@@ -230,12 +223,6 @@ Return Value:
         }
 
         CopyMem(OutputParameterBlock, mResponseBuffer, outputParameterSize);
-
-        DEBUG_CODE (
-          // MS_CHANGE [BEGIN]
-          DumpTpmOutputBlock( OutputParameterBlockSize, OutputParameterBlock );
-          // MS_CHANGE [END]
-        );
 
         goto Cleanup;
     }

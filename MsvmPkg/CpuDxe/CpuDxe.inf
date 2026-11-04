@@ -9,7 +9,7 @@
 #
 ##
 
-#Override : 00000002 | UefiCpuPkg/CpuDxe/CpuDxe.inf | 2b7a88f3ede5d68f11ac6268aff1b5c8 | 2025-06-06T21-41-04 | 185df73bd7db75a4a21e059fe47bfbc25f60cccc
+#Override : 00000002 | UefiCpuPkg/CpuDxe/CpuDxe.inf | 2677b20196e4acae3f3c017d3618ed5f | 2026-11-04T17-57-33 | 41fbba106bae78311aa778be2d28bf94bf6c9521
 
 [Defines]
   INF_VERSION                    = 0x00010005
@@ -43,8 +43,8 @@
   UefiDriverEntryPoint
   UefiLib
   PanicLib                  ## MU_CHANGE
-  DxeMemoryProtectionHobLib ## MU_CHANGE
   DeviceStateLib            ## MU_CHANGE
+  DxeMemoryProtectionHobLib ## MU_CHANGE
 
 [LibraryClasses.IA32, LibraryClasses.X64]
   CrashLib                  ## MS_HYP_CHANGE
@@ -106,7 +106,6 @@
 [Pcd]
   gEfiMdeModulePkgTokenSpaceGuid.PcdPteMemoryEncryptionAddressOrMask    ## CONSUMES
   # MU_CHANGE START Remove memory protection PCD references
-  # gEfiMdeModulePkgTokenSpaceGuid.PcdCpuStackGuard                       ## CONSUMES
   # gEfiMdeModulePkgTokenSpaceGuid.PcdHeapGuardPropertyMask               ## CONSUMES
   # gEfiMdeModulePkgTokenSpaceGuid.PcdNullPointerDetectionPropertyMask    ## CONSUMES
   # MU_CHANGE END

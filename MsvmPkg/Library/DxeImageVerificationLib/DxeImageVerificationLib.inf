@@ -13,7 +13,7 @@
 #
 ##
 
-#Override : 00000002 | TpmTestingPkg/Overrides/Library/DxeImageVerificationLib/DxeImageVerificationLib.c | 2de3612e0bc141060d9313f5fffb40c8 | 2025-06-05T20-55-15 | fb485d9d1e76b6d73e6b2486dfe8d582070df0d2  BASE_NAME                      = DxeImageVerificationLib
+#Override : 00000002 | TpmTestingPkg/Overrides/Library/DxeImageVerificationLib/DxeImageVerificationLib.c | c9318ff5da48f442eda2a97ac2c274da | 2026-11-04T17-58-15 | 8b646ce3484d3536c65244a3afd7b60739dc6983
 
 [Defines]
   INF_VERSION                    = 0x00010005
