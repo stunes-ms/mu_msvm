@@ -1284,9 +1284,7 @@ NvmExpressDriverBindingStart (
     //   goto Exit;
     // }
 
-
-    // MU_CHANGE - Support alternative hardware queue sizes in NVME driver
-    // Bytes  = EFI_PAGES_TO_SIZE (QueuePageCount);
+    // Bytes  = EFI_PAGES_TO_SIZE (6);
     // Status = PciIo->Map (
     //                   PciIo,
     //                   EfiPciIoOperationBusMasterCommonBuffer,

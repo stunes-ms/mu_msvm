@@ -10,7 +10,6 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/CcExitLib.h>
 #include "CpuExceptionCommon.h"
 
-
 #include <Library/CrashLib.h>   // MS_HYP_CHANGE
 #include <Library/DebugLib.h>   // MS_HYP_CHANGE
 
@@ -28,7 +27,7 @@ CommonExceptionHandlerWorker (
   IN EXCEPTION_HANDLER_DATA  *ExceptionHandlerData
   )
 {
-  //EFI_STATUS                 Status;
+  //EFI_STATUS                 Status;  // MS_HYP_CHANGE
   EXCEPTION_HANDLER_CONTEXT  *ExceptionHandlerContext;
   RESERVED_VECTORS_DATA      *ReservedVectors;
   EFI_CPU_INTERRUPT_HANDLER  *ExternalInterruptHandler;
@@ -142,7 +141,6 @@ CommonExceptionHandlerWorker (
   {
     (ExternalInterruptHandler[ExceptionType])(ExceptionType, SystemContext);
   } else if (ExceptionType < CPU_EXCEPTION_NUM) {
-
     //
     // Get Spinlock to display CPU information
     //

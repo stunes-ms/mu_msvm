@@ -53,11 +53,13 @@ SerialPortInitialize (
               &DataBits,
               &StopBits
               );
+
   // Flush the FIFO.
   if (!EFI_ERROR (Status)) {
     while (SerialPortRead (&Scratch, sizeof (Scratch)) != 0) {
     }
   }
+
   return Status;
   // MU_CHANGE END
 }
