@@ -195,6 +195,7 @@
     gMsvmPkgTokenSpaceGuid.PcdHvEnabled
     gMsvmPkgTokenSpaceGuid.PcdForceDmaBounceEnabled
     gMsvmPkgTokenSpaceGuid.PcdIpmiEnabled
+    gMsvmPkgTokenSpaceGuid.PcdTpmLargeBuffersEnabled
     gMsvmPkgTokenSpaceGuid.PcdPcieBarAperturesPtr
     gMsvmPkgTokenSpaceGuid.PcdPcieBarAperturesSize
 
