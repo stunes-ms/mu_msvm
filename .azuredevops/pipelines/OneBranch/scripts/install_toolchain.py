@@ -21,7 +21,20 @@ from pathlib import Path
 from ci_common import VALID_POOLS, VALID_TOOLCHAINS, Pool, ToolChainTag, die, run
 
 
+def _configure_ubuntu_mirror(apt_dir: Path = Path("/etc/apt")) -> None:
+    sources_dir = apt_dir / "sources.list.d"
+    sources = [apt_dir / "sources.list", *sources_dir.glob("*.list"), *sources_dir.glob("*.sources")]
+    for source in sources:
+        if not source.is_file():
+            continue
+        original = source.read_text(encoding="utf-8")
+        updated = original.replace("://archive.ubuntu.com/", "://azure.archive.ubuntu.com/")
+        if updated != original:
+            source.write_text(updated, encoding="utf-8")
+
+
 def _install_linux(tool_chain_tag: ToolChainTag, gnu_arch: str) -> None:
+    _configure_ubuntu_mirror()
     run("apt-get update", ["apt-get", "update", "-y"])
     if tool_chain_tag == "CLANGPDB":
         run("apt-get install clang lld llvm", ["apt-get", "install", "-y", "clang", "lld", "llvm"])
