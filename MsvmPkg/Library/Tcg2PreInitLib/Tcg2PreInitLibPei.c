@@ -45,7 +45,9 @@ MsvmTpmDeviceInitEarlyBoot(
     EFI_PHYSICAL_ADDRESS  CrBuffer = 0;
     UINT32                TpmIoEstablishedResponse;
     UINT64                TpmBaseAddress;
+    UINTN                 Pages;
 
+    Pages = PcdGetBool (PcdTpmLargeBuffersEnabled) ? 4 : 2;
     Status = PeiServicesAllocatePages(EfiRuntimeServicesData, 2, &CrBuffer);
     if (EFI_ERROR(Status)) {
         DEBUG((DEBUG_ERROR, __FUNCTION__" - Failed to allocate CRB for TPM device!\n"));
@@ -62,7 +64,7 @@ MsvmTpmDeviceInitEarlyBoot(
 
     DEBUG((DEBUG_VERBOSE, __FUNCTION__" - CrBuffer == 0x%016lX\n", CrBuffer));
 
-    ZeroMem((UINT8*)CrBuffer, 2 * EFI_PAGE_SIZE);
+    ZeroMem((UINT8*)CrBuffer, Pages * EFI_PAGE_SIZE);
 
     TpmBaseAddress = FixedPcdGet64(PcdTpmBaseAddress);
     TpmBaseAddress += PcdGetBool(PcdTpmLocalityRegsEnabled) ? 0x40 : 0;

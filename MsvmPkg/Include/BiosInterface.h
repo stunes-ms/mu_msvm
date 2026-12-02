@@ -788,7 +788,13 @@ typedef struct _UEFI_CONFIG_FLAGS
         UINT64 Dhcp6DuidTypeLlt : 1;
         UINT64 CxlMemoryEnabled : 1;
         UINT64 MtrrsInitializedAtLoad : 1;
-        UINT64 Reserved:35;
+        UINT64 reserved1 : 1;
+        UINT64 reserved2 : 1;
+        UINT64 reserved3 : 1;
+        UINT64 reserved4 : 1;
+        UINT64 reserved5 : 1;
+        UINT64 TpmLargeBuffersEnabled : 1;
+        UINT64 Reserved:29;
     } Flags;
 } UEFI_CONFIG_FLAGS;
 

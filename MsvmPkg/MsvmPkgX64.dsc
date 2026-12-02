@@ -666,6 +666,7 @@
   gMsvmPkgTokenSpaceGuid.PcdWatchdogEnabled|FALSE
   gMsvmPkgTokenSpaceGuid.PcdHostEmulatorsWhenHardwareIsolated|FALSE
   gMsvmPkgTokenSpaceGuid.PcdTpmLocalityRegsEnabled|FALSE
+  gMsvmPkgTokenSpaceGuid.PcdTpmLargeBuffersEnabled|FALSE
 
 
   # UEFI_CONFIG_PROCESSOR_INFORMATION
