@@ -300,6 +300,7 @@
   gMsvmPkgTokenSpaceGuid.PcdMtrrsInitializedAtLoad|FALSE|BOOLEAN|0x6067
   gMsvmPkgTokenSpaceGuid.PcdNvmeNamespaceFilter|FALSE|BOOLEAN|0x6068
   gMsvmPkgTokenSpaceGuid.PcdIpmiEnabled|FALSE|BOOLEAN|0x6078
+  gMsvmPkgTokenSpaceGuid.PcdTpmLargeBuffersEnabled|FALSE|BOOLEAN|0x6079
 
   # UEFI_CONFIG_PROCESSOR_INFORMATION
   gMsvmPkgTokenSpaceGuid.PcdProcessorCount|0x0|UINT32|0x6032
